@@ -1,0 +1,25 @@
+{
+  "name": "chaveiro-pro-celular",
+  "version": "2.5.0",
+  "private": true,
+  "description": "Chaveiro Pro para celular (Android), sincronizado com o programa do PC",
+  "scripts": {
+    "copiar": "node scripts/copiar-do-pc.mjs",
+    "web": "node scripts/preparar-web.mjs",
+    "android": "node scripts/preparar-android.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4",
+    "jsqr": "1.4.0",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "esbuild": "0.25.12",
+    "fflate": "0.8.4"
+  }
+}

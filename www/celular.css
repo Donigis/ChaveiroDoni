@@ -1,0 +1,253 @@
+/* GI MULTI COMERCIO — tela do celular. Só vale quando o aplicativo põe a classe "celular" na página. */
+
+html.celular { --barra: 60px; -webkit-text-size-adjust: 100%; }
+html.celular * { -webkit-tap-highlight-color: transparent; }
+html.celular body { height: 100vh; height: 100dvh; padding-bottom: var(--barra); overscroll-behavior: none; font-family: Roboto, 'Segoe UI', system-ui, sans-serif; }
+html.celular button, html.celular select, html.celular input { font-family: inherit; }
+html.celular button:active { filter: brightness(1.25); }
+html.celular.teclado { --barra: 0px; }
+
+/* Coisas que só fazem sentido no PC */
+html.celular header .actions,
+html.celular .brand > span:not(.version-badge),
+html.celular #btnShortcutsHelp,
+html.celular #photoAlertBar,
+html.celular #studioQrBar,
+html.celular .photo-placeholder small,
+html.celular #btnPlaceholderReload,
+html.celular #btnCopyPhotoName,
+html.celular #nkPhotoHint { display: none !important; }
+
+/* ---------- Cabeçalho ---------- */
+html.celular header { padding: 8px 12px; flex-wrap: nowrap; }
+html.celular .brand { width: 100%; gap: 8px; min-width: 0; }
+html.celular .brand h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: auto; }
+html.celular .brand .version-badge { display: none !important; }
+html.celular .pilula-pc, html.celular .pilula-admin { border-radius: 999px; padding: 7px 12px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+html.celular .pilula-admin { display: none; background: #b45309; border-color: #d97706; }
+html.celular body.admin-mode .pilula-admin { display: inline-flex; }
+html.celular .brand .pilula-pc span { display: inline !important; background: none; border: none; padding: 0; color: inherit; font: inherit; }
+.pilula-pc i { width: 9px; height: 9px; border-radius: 50%; background: #64748b; }
+.pilula-pc.verde i { background: #10b981; }
+.pilula-pc.azul i { background: #3b82f6; }
+.pilula-pc.laranja i { background: #f59e0b; }
+.pilula-pc.vermelho i { background: #ef4444; }
+
+/* ---------- Barra de baixo ---------- */
+.barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; z-index: 180; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel-2); border-top: 1px solid var(--border); }
+.barra-baixo button { flex-direction: column; gap: 2px; border: none; border-radius: 0; background: transparent; padding: 4px 0; font-size: 11.5px; color: #cbd5e1; position: relative; }
+.barra-baixo .ic { font-size: 20px; line-height: 1; }
+.barra-baixo .conta { position: absolute; top: 4px; left: calc(50% + 8px); background: #ef4444; color: #fff; font-size: 10.5px; min-width: 18px; padding: 1px 5px; border-radius: 999px; }
+html.teclado .barra-baixo { display: none; }
+
+.folha-mais { position: fixed; inset: 0 0 60px 0; z-index: 170; background: rgba(0, 0, 0, 0.6); display: none; align-items: flex-end; }
+.folha-mais.aberta { display: flex; }
+.folha-caixa { width: 100%; max-height: 85%; overflow-y: auto; background: var(--panel); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); padding: 14px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.folha-caixa button { justify-content: flex-start; gap: 10px; padding: 14px 12px; font-size: 14px; background: var(--panel-2); text-align: left; min-height: 52px; }
+.folha-caixa button.danger { background: #991b1b; }
+.folha-caixa .ic { font-size: 19px; }
+.folha-caixa .so-admin { display: none; }
+body.admin-mode .folha-caixa .so-admin { display: inline-flex; }
+
+/* ---------- Avisos ---------- */
+html.celular .toast { left: 12px; right: 12px; bottom: calc(var(--barra) + 12px); max-width: none; text-align: center; font-size: 14px; z-index: 300; }
+
+/* ---------- Janelas ---------- */
+html.celular .modal-backdrop { bottom: var(--barra); }
+html.celular .modal h3 button { padding: 9px 13px; flex-shrink: 0; }
+html.celular .modal input:not([type=checkbox]):not([type=range]), html.celular .modal select { font-size: 16px; min-height: 42px; }
+html.celular .pergunta { z-index: 260; bottom: 0; }
+html.celular .modal p { font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+.pergunta-botoes { display: flex; flex-direction: column; gap: 8px; }
+.pergunta-botoes button { padding: 14px; font-size: 15px; }
+
+/* ---------- Ligação com o PC ---------- */
+.ligacao-estado { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+.ligacao-estado strong { color: var(--text); font-size: 16px; }
+.ligacao-estado.verde { border-color: #10b981; }
+.ligacao-estado.laranja { border-color: #f59e0b; }
+.ligacao-estado.vermelho { border-color: #ef4444; }
+.ligacao-passos { margin: 14px 0 2px; padding-left: 22px; font-size: 14px; line-height: 1.75; color: #cbd5e1; }
+.ligacao-procura { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+.ligacao-procura:empty { display: none; }
+.ligacao-procura button { padding: 14px; font-size: 15px; justify-content: space-between; }
+.ligacao-procura button.primary { justify-content: center; }
+.ligacao-procura small { color: var(--muted); font-weight: 400; }
+#ligacaoCodigo { text-align: center; letter-spacing: 6px; font-size: 24px !important; font-weight: 800; }
+html.celular progress { width: 100%; accent-color: #3b82f6; }
+#ligacaoManual { font-size: 14px; color: var(--muted); }
+#ligacaoManual summary { padding: 8px 0; }
+#ligacaoManual button { width: 100%; margin-top: 8px; padding: 12px; }
+
+.leitor-qr { position: fixed; inset: 0; z-index: 280; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 20px; }
+.leitor-qr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.leitor-qr .mira { position: absolute; top: 42%; left: 50%; width: 66vmin; height: 66vmin; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); }
+.leitor-qr p, .leitor-qr button { position: relative; z-index: 1; }
+.leitor-qr p { color: #fff; font-size: 15px; text-align: center; line-height: 1.45; }
+.leitor-qr button { width: 100%; padding: 15px; font-size: 16px; }
+
+.barra-detalhe { display: none; }
+html.celular .zoom-stage, html.celular .front-canvas { touch-action: none; }
+html.celular.so-enviar #btnStudioSave, html.celular.so-enviar #btnStudioDownload, html.celular.so-enviar .studio-final-wrap { display: none; }
+
+/* ==================== CELULAR (em pé ou deitado) ==================== */
+@media (max-width: 899px), (max-width: 1000px) and (max-height: 480px) {
+  html.celular .workspace { display: block; position: relative; }
+  html.celular .sidebar { height: 100%; border-right: none; }
+
+  /* Busca compacta: fabricantes e filtros deslizam para o lado */
+  html.celular .search-box { padding: 10px 12px; gap: 8px; }
+  html.celular .maker-section-label { display: none; }
+  html.celular .maker-bar, html.celular .filters { display: flex; overflow-x: auto; gap: 6px; margin: 0 -12px; padding: 0 12px; scrollbar-width: none; }
+  html.celular .maker-bar::-webkit-scrollbar, html.celular .filters::-webkit-scrollbar { display: none; }
+  html.celular .maker-btn { flex: 1 0 auto; padding: 9px 13px; font-size: 13.5px; }
+  html.celular .filter-btn { flex: 0 0 auto; padding: 8px 12px; font-size: 12.5px; overflow: visible; }
+  html.celular .search-input-wrap { order: -1; }
+  html.celular .search-box input { font-size: 17px; padding: 12px 42px 12px 14px; }
+  html.celular .search-clear-btn { width: 36px; height: 36px; font-size: 16px; }
+  html.celular .marca-select-row select { font-size: 14px; padding: 9px 10px; }
+  html.celular .stats-bar { padding: 6px 14px; }
+  html.celular .key-list { padding: 8px 10px; overscroll-behavior: contain; }
+  html.celular .key-item { padding: 11px 12px; }
+  html.celular .key-item-code { font-size: 15.5px; }
+  html.celular .key-item-name { font-size: 13px; }
+  html.celular .quick-cart-btn { width: 40px; height: 38px; font-size: 16px; }
+  html.celular.teclado .filters, html.celular.teclado .marca-select-row, html.celular.teclado .stats-bar { display: none; }
+
+  /* Chave em tela cheia */
+  html.celular .detail-pane { display: none; }
+  html.celular.vendo-detalhe .detail-pane { display: flex; flex-direction: column; position: fixed; inset: 50px 0 var(--barra) 0; height: auto; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); padding: 10px; gap: 10px; z-index: 60; }
+  html.celular.vendo-detalhe .barra-detalhe { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 50px; z-index: 61; align-items: center; gap: 8px; padding: 0 10px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+  .barra-detalhe span { flex: 1; text-align: center; font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barra-detalhe button { padding: 9px 14px; font-size: 14px; }
+  .barra-detalhe button[data-ir="-1"], .barra-detalhe button[data-ir="1"] { font-size: 20px; line-height: 1; padding: 7px 15px; }
+
+  html.celular .detail-pane .card { padding: 12px; flex-shrink: 0; }
+  html.celular .detail-right { flex-shrink: 0; min-height: auto; display: contents; }
+  html.celular .card-head { order: 1; }
+  html.celular .photo-card { order: 2; }
+  html.celular .card-conv { order: 3; }
+  html.celular .card-subs { order: 4; flex: none; min-height: 0; }
+  html.celular .photo-box { flex: none; height: 46vh; min-height: 240px; }
+  html.celular .photo-placeholder { padding: 0 20px; }
+  html.celular .photo-box:has(.photo-placeholder) { height: 110px; min-height: 0; }
+  html.celular .photo-tools button { padding: 12px; font-size: 14px; }
+  html.celular .photo-meta .admin-block button { padding: 12px; font-size: 14px; }
+  html.celular .photo-meta { padding: 8px 10px; }
+
+  html.celular .detail-header { flex-direction: column; margin-bottom: 10px; }
+  html.celular .detail-header > div:first-child { width: 100%; }
+  html.celular .detail-title-row { flex-wrap: wrap !important; }
+  html.celular .detail-title { white-space: normal; font-size: 18px; flex: 1 1 65%; }
+  html.celular .fav-btn { padding: 8px 12px; font-size: 18px; }
+  html.celular .marca-chip { padding: 7px 12px; }
+  html.celular .detail-sub { display: block; line-height: 1.7; }
+  html.celular .gi-detail-pill { margin-left: 0; }
+  html.celular .stock-control { width: 100%; justify-content: space-between; padding: 8px 12px !important; }
+  html.celular .stock-control button { width: 54px; height: 46px; font-size: 24px; }
+  html.celular .stock-control input { width: 84px; font-size: 22px; padding: 8px 4px; }
+  html.celular .counter-toolbar { display: grid; grid-template-columns: 1fr 1fr; }
+  html.celular .counter-toolbar > button { padding: 14px 8px; font-size: 14.5px; }
+  html.celular .bench-note-box { grid-column: 1 / -1; }
+  html.celular .bench-note-box input { font-size: 15px; padding: 10px 12px; }
+  html.celular .bench-note-box .mini-btn { padding: 10px 13px !important; }
+  html.celular body.admin-mode .edit-name-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; }
+  html.celular .edit-name-row input { font-size: 15px; padding: 10px 12px; }
+  html.celular .edit-name-row #fNomeEdit, html.celular .edit-name-row #fMarcaEdit { grid-column: 1 / -1; }
+  html.celular .edit-name-row button { padding: 12px; }
+
+  html.celular .card h2 { flex-wrap: wrap; }
+  html.celular .card-conv h2 button { padding: 9px 12px !important; font-size: 12.5px !important; }
+  html.celular .conv-dynamic { grid-template-columns: 1fr; gap: 8px; }
+  html.celular .conv-arrow, html.celular .conv-origin-hint { display: none; }
+  html.celular .conv-origin-box { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 8px 14px; }
+  html.celular .conv-origin-badge { grid-column: 1 / -1; justify-self: start; }
+  html.celular .conv-origin-maker { font-size: 15px; }
+  html.celular .conv-origin-box input { font-size: 27px; text-align: right; }
+  html.celular .conv-targets-grid { grid-template-columns: 1fr 1fr; }
+  html.celular .conv-box { padding: 10px 12px; }
+  html.celular .conv-box:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html.celular .conv-box label { font-size: 12px; }
+  html.celular .conv-box input { font-size: 20px; }
+  html.celular .subs-list { grid-template-columns: 1fr; overflow: visible; }
+  html.celular .sub-item { padding: 12px; }
+  html.celular .sub-form { flex-wrap: wrap; }
+  html.celular .sub-form input { flex: 1 1 100%; max-width: none !important; font-size: 15px; padding: 10px 12px; }
+  html.celular .sub-form button { flex: 1; padding: 12px; }
+
+  /* Janelas ocupam a tela toda */
+  html.celular .modal-backdrop:not(.pergunta) { padding: 0; align-items: stretch; background: var(--panel); }
+  html.celular .modal-backdrop:not(.pergunta) > .modal { max-width: none !important; max-height: none; border: none; border-radius: 0; padding: 12px; overscroll-behavior: contain; }
+  html.celular .modal h3 { font-size: 15.5px; }
+  html.celular .modal-actions { justify-content: stretch !important; }
+  html.celular .modal-actions > button, html.celular .modal-actions > div { flex: 1 1 auto; }
+  html.celular .modal-actions button { padding: 12px 10px; font-size: 13.5px; flex: 1 1 auto; }
+  html.celular .restock-table-wrap { max-height: none !important; overflow: auto; flex-shrink: 0; }
+  html.celular table.data-table th, html.celular table.data-table td { padding: 9px 8px; }
+  html.celular table.data-table button { padding: 9px 11px !important; font-size: 13px !important; }
+  html.celular .restock-controls { padding: 10px; }
+  html.celular .restock-controls button { flex: 1 1 auto; padding: 11px 10px; }
+  html.celular .restock-controls input[type="number"], html.celular .restock-controls select { min-height: 38px; }
+  html.celular .kpi-grid { gap: 6px; }
+  html.celular .kpi-card { padding: 10px 8px; }
+  html.celular .kpi-card span { font-size: 10px; }
+
+  /* Pedido: cada chave vira um cartão, sem precisar arrastar a tabela para o lado */
+  html.celular #restockTableWrap thead, html.celular #giCatTableWrap thead, html.celular #giRepListWrap thead, html.celular #salesRankWrap thead { display: none; }
+  html.celular #restockTableWrap tr, html.celular #giCatTableWrap tr, html.celular #giRepListWrap tr, html.celular #salesRankWrap tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px; border-bottom: 1px solid var(--border); }
+  html.celular #restockTableWrap td, html.celular #giCatTableWrap td, html.celular #giRepListWrap td, html.celular #salesRankWrap td { border: none; padding: 0; }
+  html.celular #restockTableWrap td:nth-child(1), html.celular #giCatTableWrap td:nth-child(1), html.celular #giRepListWrap td:nth-child(1) { font-size: 15.5px; color: #93c5fd; }
+  html.celular #restockTableWrap td:nth-child(2) { flex: 1 1 100%; order: 2; }
+  html.celular #restockTableWrap td:nth-child(3) { margin-left: auto; }
+  html.celular #restockTableWrap td:nth-child(4) { order: 3; }
+  html.celular #restockTableWrap td:nth-child(4)::before { content: 'Pedir '; color: var(--muted); font-size: 12px; }
+  html.celular #restockTableWrap td:nth-child(5) { order: 4; margin-left: auto; }
+  html.celular #giCatTableWrap td:nth-child(2), html.celular #giRepListWrap td:nth-child(2) { flex: 1 1 60%; }
+  html.celular #giCatTableWrap td:nth-child(3), html.celular #giRepListWrap td:nth-child(3) { flex: 1 1 100%; font-size: 12.5px; }
+  html.celular #giCatTableWrap td:nth-child(5), html.celular #giRepListWrap td:nth-child(5) { margin-left: auto; }
+  html.celular #salesRankWrap td:nth-child(2) { flex: 1 1 70%; }
+  html.celular #salesRankWrap td:nth-child(6) { margin-left: auto; }
+  html.celular .qty-mini, html.celular .gi-inline-qty { min-height: 40px; width: 78px !important; }
+
+  /* Estoque & Giro */
+  html.celular .gi-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+  html.celular .gi-tab-btn { flex: 0 0 auto; padding: 11px 13px; }
+  html.celular .gi-quick-form, html.celular .gi-quick-form.rep-grid { grid-template-columns: 1fr 1fr; }
+  html.celular .gi-quick-form label:first-child, html.celular .gi-quick-form > button { grid-column: 1 / -1; }
+  html.celular .gi-quick-form > button { height: 46px !important; font-size: 15px; }
+  html.celular #giCatSearch { width: 100% !important; }
+  html.celular .gi-chart-wrap { overflow-x: auto; }
+  html.celular #giChartCanvas { width: 520px; max-width: none; }
+  html.celular .gi-chart-head select { width: 100%; }
+  html.celular .gi-subtab-btn, html.celular .gi-subtabs button { padding: 10px 11px !important; }
+
+  /* Marcas */
+  html.celular #marcasBusca { max-width: none !important; }
+
+  /* Lupa, comparação e Estúdio */
+  html.celular #modalZoom .modal { height: 100%; }
+  html.celular .zoom-stage { height: auto; flex: 1; min-height: 220px; }
+  html.celular .zoom-toolbar > div { display: grid !important; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  html.celular .zoom-toolbar button { padding: 12px 6px; }
+  html.celular .zoom-toolbar > button { width: 100%; }
+  html.celular .compare-grid { gap: 10px; }
+  html.celular .compare-photo { height: 26vh; min-height: 170px; }
+  html.celular .compare-col { padding: 10px; }
+  html.celular .studio-stage { height: 230px; }
+  html.celular .studio-btn-row button { padding: 12px 8px; font-size: 13.5px; flex: 1 1 30%; }
+  html.celular .studio-sliders { gap: 12px; font-size: 13px; }
+  html.celular .studio-final-head select { width: 100%; }
+  html.celular #modalPhotoStudio .modal-actions > div { display: flex; flex: 1 1 100%; order: -1; }
+  html.celular #btnStudioEnviarPc { flex: 1 1 100%; }
+}
+
+/* Celular deitado: aproveita a altura */
+@media (max-width: 1000px) and (max-height: 480px) {
+  html.celular .marca-select-row, html.celular .stats-bar, html.celular .maker-bar { display: none; }
+  html.celular .photo-box { height: 70vh; min-height: 180px; }
+}
+
+@media print {
+  .barra-baixo, .folha-mais, .barra-detalhe, .leitor-qr { display: none !important; }
+  html.celular body { padding: 0; }
+}

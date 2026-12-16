@@ -1,0 +1,4742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GI MULTI COMERCIO — Conversor de Chaves & Estoque</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; background: #1d4ed8; padding: 3px 9px; border-radius: 999px; color: #dbeafe; font-weight: 700; }
+    .brand span.version-badge { background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+    .brand span.version-badge.external { background: #78350f; border-color: #d97706; color: #fef3c7; }
+    .ui-info-row { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+    .ui-info-row:last-child { margin-bottom: 0; }
+    .ui-info-row b { color: #93c5fd; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .ui-info-row code { word-break: break-all; }
+
+    .actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      justify-content: center;
+    }
+    button:hover { background: #334155; }
+    button.primary { background: var(--primary); border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.success { background: #059669; border-color: #059669; }
+    button.success:hover { background: #047857; }
+    button.warning { background: #b45309; border-color: #d97706; color: #fffbeb; }
+    button.warning:hover { background: #92400e; }
+    button.danger { background: #991b1b; border-color: #b91c1c; }
+    button.danger:hover { background: #7f1d1d; }
+    button.admin-on { background: #b45309; border-color: #d97706; }
+
+    .badge-count {
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      min-width: 19px;
+      text-align: center;
+    }
+    .badge-count.zero { background: #334155; color: #94a3b8; }
+
+    .photo-alert-bar, .compare-banner {
+      background: #78350f;
+      color: #fef3c7;
+      border-bottom: 1px solid #d97706;
+      padding: 8px 18px;
+      font-size: 12.5px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .photo-alert-bar.show, .compare-banner.show { display: flex; }
+    .compare-banner {
+      background: #1e3a8a;
+      border-bottom-color: #3b82f6;
+      color: #dbeafe;
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .sidebar {
+      background: var(--panel-2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .search-box {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .maker-section-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .maker-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .maker-btn {
+      padding: 6px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .maker-btn:hover { border-color: #60a5fa; color: #fff; }
+    .maker-btn.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 34px 10px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .search-clear-btn {
+      position: absolute;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear-btn.show { display: inline-flex; }
+    .search-clear-btn:hover { background: #334155; color: #fff; }
+
+    .filters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .filter-btn { padding: 5px 2px; font-size: 10.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .filter-btn.active { background: #0f766e; border-color: #14b8a6; color: #f0fdfa; }
+
+    .stats-bar {
+      padding: 8px 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .key-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .key-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .key-item:hover { border-color: #475569; }
+    .key-item.active { border-color: var(--primary); background: #1e3a8a55; }
+    .key-item-main { overflow: hidden; flex: 1; }
+    .key-item-code {
+      font-weight: 700;
+      font-size: 14px;
+      color: #60a5fa;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .maker-match-pill {
+      font-size: 11px;
+      background: #065f46;
+      color: #a7f3d0;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-weight: 800;
+    }
+    .land-sub-pill {
+      font-size: 11px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+    .noland-tag { font-size: 10px; background: #78350f; color: #fde68a; padding: 1px 6px; border-radius: 4px; font-weight: 800; }
+    .cat-tag { font-size: 10px; background: #4c1d95; color: #ddd6fe; padding: 1px 6px; border-radius: 4px; }
+    .mini-flag { font-size: 11px; line-height: 1; }
+    .conv-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .conv-dot.yes { background: #10b981; }
+    .conv-dot.no { background: #64748b; }
+    .key-item-name { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+    .key-item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .quick-cart-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #94a3b8;
+    }
+    .quick-cart-btn:hover { border-color: #f59e0b; color: #fde68a; background: #451a03; }
+    .quick-cart-btn.in-list { background: #b45309; border-color: #f59e0b; color: #fffbeb; }
+
+    .stock-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .stock-ok { background: #065f46; color: #a7f3d0; }
+    .stock-low { background: #78350f; color: #fde68a; }
+    .stock-zero { background: #7f1d1d; color: #fecaca; }
+
+    /* Tela de detalhe SEM barra de rolagem: tudo se ajusta à altura da janela */
+    .detail-pane {
+      padding: 12px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(240px, 29%) minmax(0, 1fr);
+      gap: 12px;
+      height: 100%;
+      min-height: 0;
+    }
+    .detail-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+    .photo-card { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; }
+    .card-head, .card-conv { flex-shrink: 0; padding: 12px 14px; }
+    .card-subs { flex: 1; min-height: 120px; display: flex; flex-direction: column; padding: 12px 14px; }
+    .card-subs h2 { margin-bottom: 8px; }
+    .subs-count { font-size: 11px; color: #34d399; text-transform: none; letter-spacing: 0; }
+    .mini-btn { padding: 3px 8px !important; font-size: 12px !important; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .photo-box {
+      background: #e2e8f0;
+      border-radius: 10px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .photo-box img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; transition: transform 0.15s; }
+    .photo-box img:hover { transform: scale(1.03); }
+    .photo-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .photo-placeholder {
+      color: #334155;
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+      font-weight: 600;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .photo-meta {
+      margin-top: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .photo-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .photo-meta-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
+    .photo-meta code {
+      background: #1e293b;
+      color: #93c5fd;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-family: Consolas, monospace;
+      word-break: break-all;
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .detail-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap !important; min-width: 0; }
+    .detail-title { font-size: 19px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .detail-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .fav-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      font-size: 16px;
+      border-radius: 8px;
+    }
+    .fav-btn.active { background: #78350f; border-color: #f59e0b; color: #fde047; }
+
+    .counter-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      margin-bottom: 0;
+      padding: 7px 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .stock-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      padding: 5px 8px !important;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .stock-control button { width: 30px; height: 30px; padding: 0; font-size: 18px; }
+    .stock-control input {
+      width: 60px;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 700;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px;
+    }
+
+    .conv-dynamic {
+      display: grid;
+      grid-template-columns: 165px 20px minmax(0, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+    .card-conv h2 { margin-bottom: 8px; }
+    .conv-origin-box {
+      background: linear-gradient(160deg, #172554, #0f172a);
+      border: 2px solid #3b82f6;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+      min-width: 0;
+    }
+    .conv-origin-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      background: #2563eb;
+      color: #eff6ff;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .conv-origin-maker {
+      font-size: 13px;
+      font-weight: 700;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .conv-origin-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 900;
+      outline: none;
+      letter-spacing: 0.5px;
+      min-width: 0;
+    }
+    .conv-origin-box input[readonly] { cursor: pointer; }
+    .conv-origin-box input:not([readonly]) {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 22px;
+    }
+    .conv-origin-hint { font-size: 11px; color: #94a3b8; }
+
+    .conv-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #60a5fa;
+      user-select: none;
+    }
+
+    .conv-targets-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .conv-targets-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #34d399;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .conv-targets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      flex: 1;
+    }
+    .conv-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color 0.15s;
+      min-width: 0;
+    }
+    .conv-box.has-code {
+      border-color: #1e40af;
+      background: #0d1930;
+    }
+    .conv-box.copyable:hover { border-color: #60a5fa; }
+    .conv-box label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .conv-box label .base-pill {
+      font-size: 9px;
+      background: #1e3a8a;
+      color: #bfdbfe;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .conv-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 19px;
+      font-weight: 800;
+      outline: none;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+    .conv-box input[readonly] { cursor: pointer; }
+    .conv-box input::placeholder { color: #475569; }
+    .conv-box input:not([readonly]) {
+      background: var(--panel);
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 17px;
+    }
+
+    .bench-note-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .bench-note-label { font-size: 15px; }
+    .bench-note-box input {
+      flex: 1;
+      min-width: 60px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .bench-note-box input:focus { border-color: #f59e0b; }
+
+    .edit-name-panel {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 5px;
+    }
+    .edit-name-row { gap: 8px; align-items: center; margin-top: 8px; }
+    .edit-name-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .save-photo-hint {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px dashed #475569;
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.5;
+    }
+    .save-photo-hint code { color: #fde68a; font-family: Consolas, monospace; }
+
+    .subs-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; align-content: start; padding-right: 2px; }
+    .subs-empty { font-size: 13px; color: #94a3b8; }
+    .sub-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      gap: 6px;
+    }
+    .sub-item:hover { border-color: var(--primary); }
+    .sub-badge { font-weight: 700; color: #34d399; font-size: 14px; }
+    .sub-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .sub-form { gap: 8px; margin-top: 8px; flex-shrink: 0; }
+    .sub-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .marca-chip {
+      flex-shrink: 0; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+      background: #3b0764; border: 1px solid #7e22ce; color: #e9d5ff; cursor: pointer; white-space: nowrap;
+    }
+    .marca-chip:hover { background: #581c87; }
+    .marca-chip.vazia { background: transparent; border-style: dashed; color: #94a3b8; font-weight: 600; }
+    .marca-select-row { display: flex; gap: 6px; align-items: center; }
+    .marca-select-row select {
+      flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-size: 12.5px;
+    }
+    .marca-select-row select.ativo { border-color: #a855f7; color: #e9d5ff; }
+    .marca-mini { font-size: 10px; color: #c4b5fd; font-weight: 700; }
+    #marcasTableWrap .marca-row-input { width: 150px !important; padding: 4px 6px !important; font-size: 12px !important; }
+    .admin-menu { position: relative; display: none; }
+    body.admin-mode .admin-menu { display: inline-flex; }
+    .admin-menu-panel {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 150;
+      display: none; flex-direction: column; gap: 5px; min-width: 230px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.55);
+    }
+    .admin-menu.open .admin-menu-panel { display: flex; }
+    .admin-menu-panel button { justify-content: flex-start; width: 100%; }
+    .admin-only { display: none; }
+    body.admin-mode .admin-only { display: inline-flex; }
+    .admin-block { display: none; }
+    body.admin-mode .admin-block { display: flex; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 470px;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal.modal-lg { max-width: 920px; }
+    .modal.modal-xl { max-width: 1060px; }
+    .modal h3 { font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .conflict-warn {
+      display: none;
+      background: #7f1d1d;
+      color: #fecaca;
+      border: 1px solid #ef4444;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .conflict-warn.show { display: block; }
+
+    /* Tabela do Pedido de Reposição e Giro */
+    .restock-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .restock-controls label { font-size: 12px; color: var(--muted); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+    .restock-controls select, .restock-controls input[type="number"] { width: auto; padding: 6px 8px; font-size: 12.5px; }
+    .restock-table-wrap {
+      max-height: 44vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.data-table th, table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e293b;
+      text-align: left;
+    }
+    table.data-table th {
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      color: #93c5fd;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      z-index: 1;
+    }
+    table.data-table tr:hover td { background: rgba(59, 130, 246, 0.08); }
+    .qty-mini { width: 68px !important; text-align: center; font-weight: 700; padding: 5px !important; }
+    .missing-conv { color: #fbbf24; font-size: 11px; font-weight: 700; }
+
+    /* Lupa / Zoom */
+    .zoom-stage {
+      background: #e2e8f0;
+      border-radius: 10px;
+      height: 62vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: grab;
+      user-select: none;
+    }
+    .zoom-stage.dragging { cursor: grabbing; }
+    .zoom-stage img {
+      max-width: 92%;
+      max-height: 92%;
+      object-fit: contain;
+      transform-origin: center center;
+      pointer-events: none;
+      transition: filter 0.15s;
+    }
+    .zoom-stage img.high-contrast { filter: contrast(1.85) grayscale(1) brightness(1.05); }
+    .zoom-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+
+    /* Comparador Lado a Lado */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .compare-col {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .compare-photo {
+      background: #e2e8f0;
+      border-radius: 8px;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .compare-photo img { max-width: 95%; max-height: 95%; object-fit: contain; transition: transform 0.15s; }
+    .compare-photo img.mirrored { transform: scaleX(-1); }
+    .compare-codes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 12px;
+    }
+    .compare-code-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .compare-code-item span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .compare-code-item b { font-size: 14px; color: #f8fafc; }
+
+    /* Giro / Métricas */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi-card span { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi-card strong { display: block; font-size: 24px; color: #60a5fa; margin-top: 4px; }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 200;
+      max-width: 540px;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { background: #ef4444; color: #fff; }
+    .toast.warn { background: #f59e0b; color: #1e293b; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .empty-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+    .error-banner {
+      background: #7f1d1d;
+      color: #fecaca;
+      border: 1px solid #ef4444;
+      padding: 14px 18px;
+      border-radius: 8px;
+      max-width: 620px;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    #printArea { display: none; }
+
+    /* ================= ESTÚDIO 2 FOTOS + FRESAS + QR CODE ================= */
+    .studio-qr-bar {
+      background: linear-gradient(135deg, #0f172a, #172554);
+      border: 1px solid #3b82f6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .studio-qr-box {
+      width: 126px;
+      height: 126px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .studio-qr-box svg { width: 100%; height: 100%; display: block; }
+    .studio-qr-info { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: #cbd5e1; }
+    .studio-qr-url {
+      background: #0b1220;
+      border: 1px solid #334155;
+      color: #93c5fd;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .studio-qr-status {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      align-self: flex-start;
+      background: #1e293b;
+      color: #93c5fd;
+      border: 1px solid #334155;
+    }
+    .studio-qr-status.received { background: #065f46; color: #a7f3d0; border-color: #10b981; }
+    .studio-qr-status.err { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .studio-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .studio-card h4 {
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #93c5fd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .studio-stage {
+      background: #e2e8f0;
+      border-radius: 8px;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .studio-stage img, .studio-stage video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .studio-stage canvas.front-canvas {
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 3px solid #0f172a;
+      background: #ffffff;
+      cursor: grab;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+    }
+    .studio-stage canvas.front-canvas:active { cursor: grabbing; }
+    .studio-cam-guide {
+      position: absolute;
+      width: 164px;
+      height: 164px;
+      border-radius: 50%;
+      border: 2.5px dashed #3b82f6;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.45);
+      pointer-events: none;
+    }
+    .studio-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .studio-btn-row button { flex: 1; padding: 6px 8px; font-size: 12px; }
+    .studio-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .studio-sliders label { display: flex; flex-direction: column; gap: 3px; }
+    .studio-sliders input[type="range"] { width: 100%; padding: 0; accent-color: #3b82f6; }
+    .studio-final-wrap {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .studio-final-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #34d399;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .studio-final-head select { width: auto; padding: 5px 8px; font-size: 12px; }
+    .studio-final-box {
+      background: #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #studioFinalCanvas {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 6px;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+    }
+    .nk-studio-thumb {
+      display: none;
+      background: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+    }
+    .nk-studio-thumb.show { display: block; }
+    .nk-studio-thumb img { max-height: 110px; max-width: 100%; border-radius: 6px; }
+    @media (max-width: 900px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+      header, .photo-alert-bar, .compare-banner, .workspace, .modal-backdrop, .toast { display: none !important; }
+      #printArea { display: block !important; padding: 12px; font-family: Arial, sans-serif; color: #000; }
+      #printArea h2 { font-size: 18px; margin-bottom: 4px; }
+      #printArea p { font-size: 12px; margin-bottom: 12px; color: #333; }
+      #printArea table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      #printArea th, #printArea td { border: 1px solid #444; padding: 6px 8px; text-align: left; }
+      #printArea th { background: #eee; }
+    }
+
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 300px 1fr; }
+      .detail-pane { grid-template-columns: minmax(200px, 26%) minmax(0, 1fr); }
+      .conv-targets-title span:last-child { display: none; }
+      header .actions button { padding: 6px 8px; font-size: 12px; }
+      .brand span:first-of-type { display: none; }
+      .conv-dynamic { grid-template-columns: 130px 14px minmax(0, 1fr); gap: 6px; }
+      .conv-origin-box input { font-size: 22px; }
+      .conv-box input { font-size: 16px; }
+      .counter-toolbar button { padding: 6px 8px; }
+    }
+    @media (max-width: 1000px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    /* Só em telas muito baixas (menos de 620 px de altura útil) a tela volta a rolar */
+    @media (max-height: 720px) {
+      .detail-pane { padding: 8px; gap: 8px; }
+      .detail-right { gap: 8px; }
+      .card-head, .card-conv, .card-subs, .photo-card { padding: 9px 11px; }
+      .card h2 { margin-bottom: 6px; }
+      .detail-header { margin-bottom: 6px; }
+      .card-subs { min-height: 105px; }
+      .detail-sub { display: none; }
+    }
+    @media (max-height: 620px) {
+      .detail-pane { overflow-y: auto; height: auto; }
+      .photo-box { min-height: 260px; }
+    }
+  </style>
+<link rel="stylesheet" href="./celular.css" />
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>GI MULTI COMERCIO</h1>
+      <span>6 Fabricantes e Estoque</span>
+      <span id="appVersionBadge" class="version-badge" style="display:none;"></span>
+    </div>
+    <div class="actions">
+      <button id="btnRestockOpen" class="warning" title="Relação de chaves para compra / reposição (F8)">
+        🛒 Pedido <span id="restockBadge" class="badge-count zero">0</span>
+      </button>
+      <button id="btnSalesStats" title="Giro de cópias feitas hoje e ranking das mais vendidas">📈 Giro</button>
+      <button id="btnMarcasOpen" title="Marcas (empresas das fechaduras / veículos)">🏷️ Marcas</button>
+      <button id="btnShortcutsHelp" title="Ver atalhos de teclado do balcão">⌨️</button>
+      <button id="btnAdminToggle">🔒 Modo Chaveiro</button>
+      <button id="btnReloadFotos" title="Relê automaticamente a pasta fotos">🔄 Fotos</button>
+      <div class="admin-menu" id="adminMenu">
+        <button id="btnAdminMenu" class="primary" title="Importar, fotos, nova chave, exportar, backup...">⚙️ Ferramentas ▾</button>
+        <div class="admin-menu-panel" id="adminMenuPanel">
+          <button class="admin-only primary" id="btnImportExcel">📥 Importar XLS/CSV</button>
+          <button class="admin-only" id="btnSelectFotos">📁 Pasta de Fotos</button>
+          <button class="admin-only" id="btnImportPhotoFiles">📷 Importar Fotos</button>
+          <button class="admin-only" id="btnNewKey">➕ Nova Chave</button>
+          <button class="admin-only success" id="btnExportExcel">📊 Exportar 6 Empresas</button>
+          <button class="admin-only" id="btnBackupJson">💾 Backup</button>
+          <button class="admin-only" id="btnRestoreJson">♻️ Restaurar</button>
+          <button class="admin-only" id="btnInterface" title="Atualizar a tela (index.html) sem gerar novo executável">🖥️ Interface</button>
+          <button class="admin-only danger" id="btnClearDb">🧹 Zerar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="photo-alert-bar" id="photoAlertBar">
+    <span id="photoAlertText"></span>
+    <div style="display:flex;gap:8px;">
+      <button id="btnAlertPickFiles" class="primary">📷 Selecionar Arquivos de Foto</button>
+      <button id="btnAlertPickDir">📁 Escolher Outra Pasta</button>
+    </div>
+  </div>
+
+  <div class="compare-banner" id="compareBanner">
+    <span id="compareBannerText"></span>
+    <div style="display:flex;gap:8px;">
+      <button id="btnCompareNow" class="success">⚖️ Comparar com Chave Atual</button>
+      <button id="btnCompareCancel">✕ Cancelar Comparação</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="search-box">
+        <div class="maker-section-label">
+          <span>Fabricante de Origem da Busca</span>
+          <span id="makerActiveLabel" style="color:#60a5fa;">Todos</span>
+        </div>
+        <div class="maker-bar" id="makerBar">
+          <button class="maker-btn active" data-maker="all">Todos</button>
+          <button class="maker-btn" data-maker="land">Land</button>
+          <button class="maker-btn" data-maker="gold">Gold</button>
+          <button class="maker-btn" data-maker="jas">JAS</button>
+          <button class="maker-btn" data-maker="dovale">Dovale</button>
+          <button class="maker-btn" data-maker="jma">JMA</button>
+          <button class="maker-btn" data-maker="silca">Silca</button>
+        </div>
+
+        <div class="search-input-wrap">
+          <input id="searchInput" type="text" placeholder="Busque por código, nome ou nota de bancada... (atalho: /)" autofocus />
+          <button type="button" class="search-clear-btn" id="btnClearSearch" title="Limpar busca">✕</button>
+        </div>
+
+        <div class="filters">
+          <button class="filter-btn active" data-filter="all">Todas</button>
+          <button class="filter-btn" data-filter="low">Baixo/Zero</button>
+          <button class="filter-btn" data-filter="restock">🛒 Pedido</button>
+          <button class="filter-btn" data-filter="favorites">⭐ Fav.</button>
+          <button class="filter-btn" data-filter="converted">Convert.</button>
+          <button class="filter-btn" data-filter="unconverted">Sem Conv.</button>
+          <button class="filter-btn" data-filter="zamac">Zamac</button>
+          <button class="filter-btn" data-filter="instock">Em Est.</button>
+          <button class="filter-btn" data-filter="noland" title="Chaves que só existem na Gold / Dovale">Sem Land</button>
+          <button class="filter-btn" data-filter="hasdovale" title="Chaves com código Dovale">c/ Dovale</button>
+        </div>
+
+        <div class="marca-select-row">
+          <select id="selectMarca" title="Mostrar só as chaves de uma marca">
+            <option value="">🏷️ Todas as marcas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <span id="statTotal">0 chaves</span>
+        <span id="statConv">0 conv.</span>
+        <span id="statFotos">0 fotos</span>
+      </div>
+      <div class="key-list" id="keyList"></div>
+    </aside>
+
+    <main class="detail-pane" id="detailPane">
+      <div class="empty-state">
+        <h2 id="bootStatus">Carregando sistema...</h2>
+      </div>
+    </main>
+  </div>
+
+  <!-- Área invisível exclusiva para impressão limpa do pedido -->
+  <div id="printArea"></div>
+
+  <!-- Modal Senha Admin -->
+  <div class="modal-backdrop" id="modalPass">
+    <div class="modal">
+      <h3>Desbloquear Modo Admin</h3>
+      <p style="font-size:13px;color:#94a3b8;">Digite a senha administrativa para importar planilhas, fotos e editar chaves.</p>
+      <input id="inputAdminPass" type="password" placeholder="Senha (padrão: 1234)" />
+      <div class="modal-actions">
+        <button id="btnCancelPass">Cancelar</button>
+        <button class="primary" id="btnConfirmPass">Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nova Chave -->
+  <div class="modal-backdrop" id="modalNewKey">
+    <div class="modal">
+      <h3>Cadastrar Nova Chave</h3>
+      <div>
+        <label class="field-label" id="nkLandLabel">Código Land</label>
+        <input id="nkLand" type="text" placeholder="Ex: 1121 (ou 14 para Tetra Zamac)" />
+      </div>
+      <div>
+        <label class="field-label">Nome / Modelo da Chave</label>
+        <input id="nkNome" type="text" placeholder="Ex: Stam Fechadura Nova" />
+      </div>
+      <div>
+        <label class="field-label">Marca (empresa da fechadura / veículo)</label>
+        <input id="nkMarca" type="text" list="marcasList" placeholder="Ex: Papaiz, Stam, Soprano, VW..." />
+      </div>
+      <div>
+        <label class="field-label">Categoria (evita conflito entre Planas e Tetras)</label>
+        <select id="nkCat">
+          <option value="Geral">Geral (Plana / Tetra comum / Auto / Gorje)</option>
+          <option value="Tetra Zamac">Tetra Zamac (usa ID interno TZ- para não conflitar)</option>
+          <option value="Gold (sem Land)">Gold SEM Land (digite o código Gold; usa ID GOLD-)</option>
+        </select>
+      </div>
+
+      <div class="conflict-warn" id="nkConflictWarn"></div>
+
+      <div class="save-photo-hint" id="nkPhotoHint">
+        Digite o código Land para ver como a foto deve ser salva na pasta <b>fotos</b>.
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary" id="btnNkOpenStudio">📸 2 Fotos / Celular (QR)</button>
+        <button type="button" id="btnNkPickPhoto">📁 Anexar Arquivo</button>
+        <span id="nkPhotoChosen" style="font-size:12px;color:#94a3b8;">Nenhuma foto selecionada</span>
+      </div>
+      <div class="nk-studio-thumb" id="nkStudioThumb">
+        <img id="nkStudioThumbImg" src="" alt="Prévia 2 fotos" />
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnCancelNewKey">Cancelar</button>
+        <button class="primary" id="btnConfirmNewKey">Cadastrar Chave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Estúdio de 2 Fotos (Deitada + Frente Redonda / Fresas + Celular Wi-Fi) -->
+  <div class="modal-backdrop" id="modalPhotoStudio">
+    <div class="modal modal-xl">
+      <h3>
+        <span id="studioModalTitle">📸 Estúdio de 2 Fotos &amp; Fresas</span>
+        <button id="btnCloseStudio">✕ Fechar</button>
+      </h3>
+
+      <!-- Barra QR Code Wi-Fi Offline -->
+      <div class="studio-qr-bar" id="studioQrBar">
+        <div class="studio-qr-box" id="studioQrBox" title="Aponte a câmera do celular para enviar as fotos pelo Wi-Fi">
+          <span style="color:#475569;font-size:11px;text-align:center;">Iniciando Wi-Fi...</span>
+        </div>
+        <div class="studio-qr-info">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="color:#f8fafc;font-size:13.5px;">📱 Enviar fotos direto do Celular (Wi-Fi Offline)</strong>
+            <select id="studioIpSelect" style="width:auto;padding:4px 8px;font-size:11.5px;display:none;" title="Trocar adaptador de rede"></select>
+          </div>
+          <span>Conecte o celular no <b>mesmo Wi-Fi</b> do computador, leia o QR Code com a câmera e envie a foto deitada e a foto de frente.</span>
+          <div class="studio-qr-url" id="studioQrUrl">Aguardando servidor local...</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="studio-qr-status" id="studioQrStatus">⏳ Preparando...</span>
+            <button type="button" id="btnStudioCopyUrl" style="padding:4px 8px;font-size:11px;">📋 Copiar Endereço</button>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="studioFileFlat" accept="image/*" style="display:none;" />
+      <input type="file" id="studioFileFront" accept="image/*" style="display:none;" />
+
+      <div class="studio-grid">
+        <!-- Foto 1: Chave Deitada -->
+        <div class="studio-card">
+          <h4>
+            <span>1️⃣ Foto Deitada (Perfil Lateral)</span>
+            <button type="button" id="btnStudioClearFlat" class="danger mini-btn">✕</button>
+          </h4>
+          <div class="studio-stage" id="studioStageFlat">
+            <span style="color:#475569;font-size:12.5px;text-align:center;padding:12px;">Envie pelo celular, escolha um arquivo ou use a webcam.</span>
+          </div>
+          <div class="studio-btn-row">
+            <button type="button" id="btnStudioPickFlat">📁 Arquivo</button>
+            <button type="button" id="btnStudioCamFlat">🎥 Webcam</button>
+            <button type="button" id="btnStudioRotFlat" title="Girar foto deitada 90°">🔄 Girar 90°</button>
+          </div>
+        </div>
+
+        <!-- Foto 2: Chave de Frente (Redonda + Fresas) -->
+        <div class="studio-card">
+          <h4>
+            <span>2️⃣ Foto de Frente (Redonda + Fresas)</span>
+            <button type="button" id="btnStudioClearFront" class="danger mini-btn">✕</button>
+          </h4>
+          <div class="studio-stage" id="studioStageFront">
+            <canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>
+          </div>
+          <div class="studio-btn-row">
+            <button type="button" id="btnStudioPickFront">📁 Arquivo</button>
+            <button type="button" id="btnStudioCamFront">🎥 Webcam (Mira)</button>
+            <button type="button" id="btnStudioRotFront" title="Girar foto de frente 90°">🔄 Girar 90°</button>
+            <button type="button" id="btnStudioCenterFront" title="Centralizar">🎯 Centro</button>
+          </div>
+          <div class="studio-sliders">
+            <label>
+              <span>Modo das Fresas</span>
+              <select id="studioFresaMode" style="padding:4px 6px;font-size:12px;">
+                <option value="silhouette">Silhueta Técnica (P&amp;B)</option>
+                <option value="edges">Contorno + Fresas (Detalhado)</option>
+                <option value="photo">Foto Real Redonda</option>
+              </select>
+            </label>
+            <label>
+              <span>Zoom da Ponta: <b id="lblFrontZoom">1.4x</b></span>
+              <input type="range" id="studioFrontZoom" min="1" max="4" step="0.05" value="1.4" />
+            </label>
+            <label>
+              <span>Sensibilidade (Fresas): <b id="lblFrontThresh">135</b></span>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <input type="range" id="studioFrontThresh" min="30" max="230" step="1" value="135" />
+                <button type="button" id="btnStudioAutoThresh" class="mini-btn" title="Calcular sensibilidade automática (Otsu)">✨ Auto</button>
+              </div>
+            </label>
+            <label style="justify-content:center;flex-direction:row;align-items:center;gap:6px;cursor:pointer;padding-top:12px;">
+              <input type="checkbox" id="studioFrontInvert" style="width:auto;" />
+              <span>Fundo escuro (inverter)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prévia Final Combinada -->
+      <div class="studio-final-wrap">
+        <div class="studio-final-head">
+          <span>✨ Prévia Final (como vai aparecer no catálogo)</span>
+          <select id="studioLayoutMode">
+            <option value="land-card">Cartão Padrão Land (Igual ao Catálogo)</option>
+            <option value="vertical-bottom">Vertical: Chave + Fresas Embaixo</option>
+            <option value="vertical-top">Vertical: Fresas em Cima + Chave Embaixo</option>
+            <option value="corner-tr">Deitada + Fresas no Canto Sup. Direito</option>
+            <option value="corner-br">Deitada + Fresas no Canto Inf. Direito</option>
+            <option value="side-by-side">Lado a Lado (Deitada + Fresas Grande)</option>
+            <option value="front-only">Somente o Perfil das Fresas</option>
+          </select>
+        </div>
+        <div class="studio-final-box">
+          <canvas id="studioFinalCanvas" width="650" height="1000"></canvas>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" id="btnStudioDownload">⬇️ Baixar .webp</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnStudioCancel">Cancelar</button>
+          <button type="button" class="success" id="btnStudioSave">💾 Salvar Foto na Chave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lista de Reposição / Pedido de Compra -->
+  <div class="modal-backdrop" id="modalRestock">
+    <div class="modal modal-lg">
+      <h3>
+        <span>🛒 Relação de Chaves para Reposição / Compra</span>
+        <span id="restockSummaryPill" style="font-size:12px;color:#fde68a;font-weight:700;"></span>
+      </h3>
+
+      <div class="restock-controls">
+        <button class="danger" id="btnPullZero" title="Adiciona automaticamente todas as chaves com estoque igual a 0">⚡ Puxar Zeradas (0)</button>
+        <button class="warning" id="btnPullLow" title="Adiciona todas as chaves com estoque menor ou igual ao mínimo">⚠️ Puxar Baixo Estoque</button>
+        <label>
+          Mínimo:
+          <input id="inputLowThreshold" type="number" min="0" max="100" value="2" style="width:58px;text-align:center;" />
+        </label>
+        <label>
+          Qtd. padrão:
+          <input id="inputDefaultOrderQty" type="number" min="1" max="500" value="10" style="width:62px;text-align:center;" />
+        </label>
+        <label style="cursor:pointer;">
+          <input id="chkAutoRestock" type="checkbox" style="width:auto;" />
+          Auto-incluir ao baixar estoque ≤ mín.
+        </label>
+      </div>
+
+      <div class="restock-controls" style="justify-content:space-between;">
+        <label>
+          Fabricante do Pedido:
+          <select id="selectOrderMaker">
+            <option value="land">Land (Base)</option>
+            <option value="gold">Gold</option>
+            <option value="jas">JAS</option>
+            <option value="dovale">Dovale</option>
+            <option value="jma">JMA</option>
+            <option value="silca">Silca</option>
+          </select>
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnApplyDefaultQty" title="Aplica a quantidade padrão a todos os itens da lista">🔢 Padronizar Qtds</button>
+          <button class="danger" id="btnClearRestock">🧹 Limpar Lista</button>
+        </div>
+      </div>
+
+      <div class="restock-table-wrap" id="restockTableWrap"></div>
+
+      <div class="modal-actions" style="justify-content:space-between;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="success" id="btnCopyRestockWhats">💬 Copiar p/ WhatsApp</button>
+          <button class="primary" id="btnExportRestockCsv">📄 Exportar CSV</button>
+          <button id="btnPrintRestock">🖨️ Imprimir</button>
+          <button class="warning" id="btnReceiveRestock" title="Soma as quantidades pedidas no estoque real das chaves">📦 Receber Pedido no Estoque</button>
+        </div>
+        <button id="btnCloseRestock">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lupa / Zoom Interativo -->
+  <div class="modal-backdrop" id="modalZoom">
+    <div class="modal modal-lg">
+      <h3>
+        <span id="zoomTitle">🔍 Inspeção de Perfil</span>
+        <span id="zoomLevelLabel" style="font-size:12px;color:#93c5fd;">100%</span>
+      </h3>
+      <div class="zoom-stage" id="zoomStage">
+        <img id="zoomImg" src="" alt="Ampliação da chave" />
+      </div>
+      <div class="zoom-toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnZoomOut">➖ Zoom</button>
+          <button id="btnZoomIn">➕ Zoom</button>
+          <button id="btnZoomRotate">🔄 Girar 90°</button>
+          <button id="btnZoomMirror">🪞 Espelhar</button>
+          <button id="btnZoomContrast">🌓 Alto Contraste</button>
+          <button id="btnZoomReset">↺ Resetar</button>
+        </div>
+        <button class="primary" id="btnCloseZoom">Fechar (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Comparador Lado a Lado -->
+  <div class="modal-backdrop" id="modalCompare">
+    <div class="modal modal-xl">
+      <h3>
+        <span>⚖️ Comparação Visual e Técnica Lado a Lado</span>
+        <button id="btnCloseCompare">✕ Fechar</button>
+      </h3>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Giro / Ranking de Cópias -->
+  <div class="modal-backdrop" id="modalSales">
+    <div class="modal modal-lg">
+      <h3>
+        <span>📈 Giro de Balcão &amp; Chaves Mais Copiadas</span>
+        <button id="btnUndoLastSale" class="warning">↩️ Desfazer Última Baixa</button>
+      </h3>
+      <div class="kpi-grid" id="salesKpiGrid"></div>
+      <div class="restock-table-wrap" id="salesRankWrap"></div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button class="danger" id="btnClearSalesLog">🧹 Zerar Histórico de Giro</button>
+        <button id="btnCloseSales">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="marcasList"></datalist>
+
+  <!-- Modal Marcas -->
+  <div class="modal-backdrop" id="modalMarcas">
+    <div class="modal modal-lg">
+      <h3>
+        <span>🏷️ Marcas — empresas das fechaduras / veículos</span>
+        <span id="marcasResumo" style="font-size:12px;color:#c4b5fd;font-weight:700;"></span>
+      </h3>
+      <div class="restock-controls" style="justify-content:space-between;">
+        <input id="marcasBusca" type="text" placeholder="Procurar marca..." style="max-width:260px;" />
+        <span style="font-size:12px;color:#94a3b8;">Clique numa marca para ver só as chaves dela. <span class="admin-only">No Modo Admin dá para renomear ou juntar marcas.</span></span>
+      </div>
+      <div class="restock-table-wrap" id="marcasTableWrap"></div>
+      <div class="modal-actions">
+        <button id="btnCloseMarcas">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Atalhos de Teclado -->
+  <div class="modal-backdrop" id="modalShortcuts">
+    <div class="modal">
+      <h3>⌨️ Atalhos Rápidos de Balcão</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#cbd5e1;">
+        <div style="display:flex;justify-content:space-between;"><span>Ir direto para a busca</span><span><span class="kbd">/</span> ou <span class="kbd">Ctrl+K</span></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Navegar na lista de chaves</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Trocar fabricante (Todos..Silca)</span><span><span class="kbd">Alt+1</span> a <span class="kbd">Alt+7</span></span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Registrar 1 cópia feita (-1 estoque)</span><span class="kbd">F2</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Incluir / remover da Lista de Reposição</span><span class="kbd">F4</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Abrir Lista de Reposição / Pedido</span><span class="kbd">F8</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Fechar janela ou limpar busca</span><span class="kbd">Esc</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="primary" id="btnCloseShortcuts">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Interface -->
+  <div class="modal-backdrop" id="modalInterface">
+    <div class="modal" style="max-width:560px;">
+      <h3>🖥️ Interface do Programa (index.html)</h3>
+      <div class="save-photo-hint" id="uiInfoBox">Carregando informações...</div>
+      <p style="font-size:12.5px;color:#94a3b8;line-height:1.55;">
+        Para atualizar a tela <b>sem gerar um novo executável</b>, clique em <b>Carregar Novo index.html</b> e escolha o arquivo.
+        O anterior vai para backup e o programa recarrega na hora.<br>
+        Atalhos: <b>F5</b> recarrega • <b>Ctrl+Shift+F5</b> abre a interface original (modo de segurança).
+      </p>
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:flex-start;">
+        <button class="primary" id="btnUiUpdate">📥 Carregar Novo index.html</button>
+        <button id="btnUiOpenFolder">📂 Pasta do Programa</button>
+        <button id="btnUiOpenBackups">🗂️ Backups</button>
+        <button class="danger" id="btnUiReset">↩️ Voltar ao Original</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btnUiClose">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Parte do celular: tem que carregar antes do programa -->
+<script src="./js/app.js"></script>
+
+<!-- Watchdog anti-travamento -->
+  <script>
+    window.__APP_SCRIPT_PARSED__ = false;
+    window.__APP_BOOTED__ = false;
+    window.__LAST_BOOT_ERROR__ = '';
+
+    window.addEventListener('error', function (ev) {
+      window.__LAST_BOOT_ERROR__ = ev.message || 'Erro de script desconhecido';
+    });
+
+    setTimeout(function () {
+      if (window.__APP_BOOTED__) return;
+      var pane = document.getElementById('detailPane');
+      if (!pane) return;
+      var motivo = !window.__APP_SCRIPT_PARSED__
+        ? 'O script do index.html não iniciou (verifique se não há código duplicado no arquivo).'
+        : 'O processo principal (main.js) demorou mais de 4 segundos para responder.';
+      var detalhe = window.__LAST_BOOT_ERROR__ ? '<br><strong>Erro detectado:</strong> ' + window.__LAST_BOOT_ERROR__ : '';
+      pane.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="error-banner">' +
+            '<strong>O carregamento travou — Diagnóstico automático:</strong><br>' +
+            motivo + detalhe + '<br><br>' +
+            'Aperte <strong>F12</strong> para ver detalhes no Console.' +
+          '</div>' +
+        '</div>';
+    }, 4000);
+  </script>
+
+  <script>
+    window.__APP_SCRIPT_PARSED__ = true;
+
+    const ADMIN_PASSWORD = '1234';
+
+    const MAKERS = [
+      { key: 'land',   label: 'Land',   inputId: 'fLand',   isBase: true  },
+      { key: 'gold',   label: 'Gold',   inputId: 'fGold',   isBase: false },
+      { key: 'jas',    label: 'JAS',    inputId: 'fJas',    isBase: false },
+      { key: 'dovale', label: 'Dovale', inputId: 'fDovale', isBase: false },
+      { key: 'jma',    label: 'JMA',    inputId: 'fJma',    isBase: false },
+      { key: 'silca',  label: 'Silca',  inputId: 'fSilca',  isBase: false }
+    ];
+
+    const MAKER_BY_KEY = Object.fromEntries(MAKERS.map((m) => [m.key, m]));
+
+    // ================= PERSISTÊNCIA LOCAL (COMPATÍVEL SEM ALTERAR main.js) =================
+    const STORAGE_KEYS = {
+      restock: 'gi_chaves_restock_v1',
+      prefs:   'gi_chaves_prefs_v1',
+      favs:    'gi_chaves_favs_v1',
+      notes:   'gi_chaves_notes_v1',
+      sales:   'gi_chaves_sales_v1'
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
+    }
+
+    let state = {
+      chaves: {},
+      photosMap: {},
+      fotosDir: '',
+      photoReport: null,
+      selectedId: null,
+      sourceMaker: 'all',
+      filter: 'all',
+      displayLimit: 250,
+      adminMode: false,
+      apiReady: false,
+      newKeyPhotoPath: '',
+      newKeyPhotoDataUrl: '',
+      // Novos recursos
+      restockMap: loadJson(STORAGE_KEYS.restock, {}),
+      prefs: Object.assign({ lowThreshold: 2, defaultOrderQty: 10, orderMaker: 'land', autoRestock: true }, loadJson(STORAGE_KEYS.prefs, {})),
+      favorites: loadJson(STORAGE_KEYS.favs, {}),
+      benchNotes: loadJson(STORAGE_KEYS.notes, {}),
+      salesLog: loadJson(STORAGE_KEYS.sales, []),
+      compareIdA: null,
+      marcaFilter: ''
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(str) {
+      const amp = String.fromCharCode(38);
+      return String(str ?? '')
+        .replace(/&/g, amp + 'amp;')
+        .replace(/</g, amp + 'lt;')
+        .replace(/>/g, amp + 'gt;')
+        .replace(/"/g, amp + 'quot;')
+        .replace(/'/g, amp + '#39;');
+    }
+
+    function showToast(msg, type = 'ok') {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (type === 'error' ? ' error' : type === 'warn' ? ' warn' : '');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 4800);
+    }
+
+    async function copyText(text, okMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg || `Copiado: ${text}`);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(okMsg || `Copiado: ${text}`);
+      }
+    }
+
+    function normalizeSearch(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function normalizeCodeJS(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+    }
+
+    function normalizeCodeCompare(raw) {
+      return normalizeSearch(raw).replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+    }
+
+    function getRecommendedPhotoName(id) {
+      const upId = String(id || '').trim().toUpperCase();
+      if (!upId) return '';
+      if (upId.startsWith('GOLD-') || upId.startsWith('DOVALE-')) return `${upId.replace('-', '_')}.webp`;
+      if (upId.startsWith('TZ-')) return `LAND_${upId}.webp`;
+      if (upId === '9') return 'LAND_9_custom.webp';
+      return `LAND_${upId}.webp`;
+    }
+
+    function splitCodes(v) {
+      return String(v || '').split(/[\/;,]/).map((x) => x.trim()).filter(Boolean);
+    }
+    function firstCode(v) { return splitCodes(v)[0] || ''; }
+    function isNoLand(c) { return Boolean(c) && !String(c.land || '').trim(); }
+    function keyLabel(c) {
+      if (!c) return '';
+      if (!isNoLand(c)) return `Land ${c.land}`;
+      if (c.gold) return `Gold ${firstCode(c.gold)}`;
+      if (c.dovale) return `Dovale ${firstCode(c.dovale)}`;
+      return String(c.id || '');
+    }
+    function baseMakerOf(c) {
+      if (!isNoLand(c)) return 'land';
+      return MAKERS.map((m) => m.key).find((k) => getMakerValue(c, k)) || 'land';
+    }
+    function codeRank(rawVal, query, queryCode) {
+      let best = 4;
+      const parts = splitCodes(rawVal);
+      if (parts.length > 1) parts.push(String(rawVal));
+      for (const part of parts) {
+        const vn = normalizeSearch(part);
+        const vc = normalizeCodeCompare(part);
+        if (vn === query || (queryCode && vc === queryCode)) return 1;
+        if (vn.startsWith(query) || (queryCode && vc.startsWith(queryCode))) best = Math.min(best, 2);
+        else if (vn.includes(query) || (queryCode && vc.includes(queryCode))) best = Math.min(best, 3);
+      }
+      return best;
+    }
+
+    function hasConversion(c) {
+      return Boolean(c.gold || c.jas || c.dovale || c.jma || c.silca);
+    }
+
+    function getMakerValue(c, makerKey) {
+      if (!c) return '';
+      return String(c[makerKey] || '').trim();
+    }
+
+    function getKeyPhoto(c) {
+      if (!c) return null;
+      return state.photosMap[c.id] || (c.categoria !== 'Tetra Zamac' ? state.photosMap[c.land] : null);
+    }
+
+    // ================= MARCAS =================
+    function getMarca(c) { return String((c && c.marca) || '').trim(); }
+
+    function getMarcaCounts() {
+      const counts = {};
+      let semMarca = 0;
+      Object.values(state.chaves).forEach((c) => {
+        const m = getMarca(c);
+        if (m) counts[m] = (counts[m] || 0) + 1;
+        else semMarca++;
+      });
+      return { counts, semMarca };
+    }
+
+    function refreshMarcaUI() {
+      const { counts, semMarca } = getMarcaCounts();
+      const nomes = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const sel = $('selectMarca');
+      if (state.marcaFilter && state.marcaFilter !== '__sem__' && !counts[state.marcaFilter]) state.marcaFilter = '';
+      sel.innerHTML =
+        `<option value="">🏷️ Todas as marcas (${nomes.length})</option>` +
+        `<option value="__sem__">— Sem marca (${semMarca})</option>` +
+        nomes.map((m) => `<option value="${esc(m)}">${esc(m)} (${counts[m]})</option>`).join('');
+      sel.value = state.marcaFilter;
+      sel.classList.toggle('ativo', Boolean(state.marcaFilter));
+      $('marcasList').innerHTML = nomes.map((m) => `<option value="${esc(m)}"></option>`).join('');
+    }
+
+    function setMarcaFilter(m) {
+      state.marcaFilter = m || '';
+      state.displayLimit = 250;
+      refreshMarcaUI();
+      const { filtered } = getFilteredList();
+      if (filtered.length && !filtered.some((x) => x.id === state.selectedId)) state.selectedId = filtered[0].id;
+      renderList();
+      renderDetail();
+    }
+
+    function renderMarcasModal() {
+      const { counts, semMarca } = getMarcaCounts();
+      const busca = normalizeSearch($('marcasBusca').value);
+      const nomes = Object.keys(counts)
+        .filter((m) => !busca || normalizeSearch(m).replace(/[\s.-]/g, '').includes(busca.replace(/[\s.-]/g, '')))
+        .sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'pt-BR'));
+      $('marcasResumo').textContent = `${Object.keys(counts).length} marcas • ${semMarca} chave(s) sem marca`;
+      const rows = nomes.map((m) => `
+        <tr>
+          <td><span class="marca-chip" data-marca-goto="${esc(m)}">🏷️ ${esc(m)}</span></td>
+          <td><strong>${counts[m]}</strong> chave(s)</td>
+          <td style="text-align:right;white-space:nowrap;">
+            ${state.adminMode ? `
+              <input class="marca-row-input" data-marca-new="${esc(m)}" list="marcasList" placeholder="Novo nome / juntar com..." />
+              <button style="padding:4px 8px;font-size:11px;" data-marca-rename="${esc(m)}" title="Troca esta marca em todas as chaves (se o nome já existir, as duas viram uma só)">✏️ Renomear</button>` : ''}
+          </td>
+        </tr>`).join('');
+      $('marcasTableWrap').innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Marca</th><th>Chaves</th><th style="text-align:right;">${state.adminMode ? 'Renomear / Juntar' : ''}</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="marca-chip vazia" data-marca-goto="__sem__">— Sem marca</span></td>
+              <td><strong>${semMarca}</strong> chave(s)</td>
+              <td style="text-align:right;color:#94a3b8;font-size:12px;">${state.adminMode ? 'Preencha na tela da chave (campo Marca)' : ''}</td>
+            </tr>
+            ${rows}
+          </tbody>
+        </table>`;
+      $('marcasTableWrap').querySelectorAll('[data-marca-goto]').forEach((el) => {
+        el.onclick = () => {
+          $('modalMarcas').classList.remove('open');
+          setMarcaFilter(el.getAttribute('data-marca-goto'));
+        };
+      });
+      $('marcasTableWrap').querySelectorAll('[data-marca-rename]').forEach((btn) => {
+        btn.onclick = async () => {
+          const de = btn.getAttribute('data-marca-rename');
+          const inp = $('marcasTableWrap').querySelector(`[data-marca-new="${CSS.escape(de)}"]`);
+          const para = (inp && inp.value || '').trim();
+          if (!para) return showToast('Digite o novo nome da marca ao lado.', 'warn');
+          if (para === de) return;
+          if (typeof window.api.renameMarca !== 'function') return showToast('Este executável é antigo: gere o .exe novo (npm run build) para renomear marcas.', 'error');
+          if (!confirm(`Trocar a marca "${de}" por "${para}" em ${counts[de]} chave(s)?`)) return;
+          const res = await window.api.renameMarca(de, para);
+          if (res && res.ok) {
+            state.chaves = res.chaves;
+            if (state.marcaFilter === de) state.marcaFilter = para;
+            refreshMarcaUI();
+            renderMarcasModal();
+            renderList();
+            renderDetail();
+            showToast(`Marca "${de}" → "${para}" em ${res.alteradas} chave(s).`);
+          } else {
+            showToast((res && res.error) || 'Erro ao renomear marca.', 'error');
+          }
+        };
+      });
+    }
+
+    // ================= LISTA DE REPOSIÇÃO =================
+    function saveRestock() {
+      saveJson(STORAGE_KEYS.restock, state.restockMap);
+      updateRestockBadge();
+    }
+
+    function savePrefs() {
+      saveJson(STORAGE_KEYS.prefs, state.prefs);
+    }
+
+    function getValidRestockIds() {
+      return Object.keys(state.restockMap).filter((id) => Boolean(state.chaves[id]));
+    }
+
+    function updateRestockBadge() {
+      const count = getValidRestockIds().length;
+      const badge = $('restockBadge');
+      badge.textContent = String(count);
+      badge.classList.toggle('zero', count === 0);
+    }
+
+    function toggleRestockItem(id, silent = false) {
+      if (!id || !state.chaves[id]) return;
+      if (state.restockMap[id]) {
+        delete state.restockMap[id];
+        saveRestock();
+        if (!silent) showToast(`${keyLabel(state.chaves[id])} removida da lista de reposição.`, 'warn');
+      } else {
+        state.restockMap[id] = { qty: Math.max(1, parseInt(state.prefs.defaultOrderQty, 10) || 10), addedAt: Date.now() };
+        saveRestock();
+        if (!silent) showToast(`${keyLabel(state.chaves[id])} incluída na lista de reposição!`);
+      }
+      renderList();
+      if (state.selectedId === id) renderDetail();
+    }
+
+    function ensureInRestock(id) {
+      if (!id || !state.chaves[id] || state.restockMap[id]) return false;
+      state.restockMap[id] = { qty: Math.max(1, parseInt(state.prefs.defaultOrderQty, 10) || 10), addedAt: Date.now() };
+      saveRestock();
+      return true;
+    }
+
+    function pullByStockLimit(maxStock) {
+      let added = 0;
+      const defQty = Math.max(1, parseInt(state.prefs.defaultOrderQty, 10) || 10);
+      Object.values(state.chaves).forEach((c) => {
+        const est = c.estoque || 0;
+        if (est <= maxStock && !state.restockMap[c.id]) {
+          state.restockMap[c.id] = { qty: defQty, addedAt: Date.now() };
+          added++;
+        }
+      });
+      saveRestock();
+      renderRestockModal();
+      renderList();
+      renderDetail();
+      if (added > 0) showToast(`${added} chave(s) incluída(s) na lista de reposição!`);
+      else showToast('Todas as chaves nessa faixa já estavam na lista (ou nenhuma encontrada).', 'warn');
+    }
+
+    function renderRestockModal() {
+      $('inputLowThreshold').value = state.prefs.lowThreshold;
+      $('inputDefaultOrderQty').value = state.prefs.defaultOrderQty;
+      $('selectOrderMaker').value = state.prefs.orderMaker || 'land';
+      $('chkAutoRestock').checked = Boolean(state.prefs.autoRestock);
+
+      const ids = getValidRestockIds();
+      const makerKey = state.prefs.orderMaker || 'land';
+      const makerLabel = (MAKER_BY_KEY[makerKey] && MAKER_BY_KEY[makerKey].label) || 'Land';
+
+      ids.sort((a, b) => {
+        const ca = state.chaves[a];
+        const cb = state.chaves[b];
+        const ea = ca.estoque || 0;
+        const eb = cb.estoque || 0;
+        if (ea !== eb) return ea - eb;
+        return (parseInt(ca.land, 10) || 999999) - (parseInt(cb.land, 10) || 999999);
+      });
+
+      const totalUn = ids.reduce((acc, id) => acc + (parseInt(state.restockMap[id].qty, 10) || 1), 0);
+      $('restockSummaryPill').textContent = `${ids.length} modelo(s) • ${totalUn} unidades no pedido`;
+
+      const wrap = $('restockTableWrap');
+      if (ids.length === 0) {
+        wrap.innerHTML = `
+          <div style="padding:36px 20px;text-align:center;color:#94a3b8;font-size:13px;line-height:1.6;">
+            Nenhuma chave na lista de reposição ainda.<br>
+            Use os botões <b>⚡ Puxar Zeradas</b> / <b>⚠️ Puxar Baixo Estoque</b> acima, ou clique em <b>🛒</b> nas chaves do catálogo.
+          </div>`;
+        return;
+      }
+
+      const rows = ids.map((id) => {
+        const c = state.chaves[id];
+        const item = state.restockMap[id];
+        const est = c.estoque || 0;
+        const pillClass = est === 0 ? 'stock-zero' : est <= state.prefs.lowThreshold ? 'stock-low' : 'stock-ok';
+        const targetCode = getMakerValue(c, makerKey);
+        const codeHtml = targetCode
+          ? `<strong>${esc(targetCode)}</strong>${makerKey !== 'land' ? ` <small style="color:#64748b;">(${esc(keyLabel(c))})</small>` : ''}`
+          : `<span class="missing-conv">Sem cód. ${esc(makerLabel)}</span> <small style="color:#93c5fd;">(${esc(keyLabel(c))})</small>`;
+
+        return `
+          <tr>
+            <td>${codeHtml}</td>
+            <td>
+              <div style="font-weight:600;color:#f8fafc;">${esc(c.nome || 'Sem descrição')}</div>
+              ${c.categoria === 'Tetra Zamac' ? '<span class="cat-tag">ZAMAC</span>' : ''}
+            </td>
+            <td><span class="stock-pill ${pillClass}">${est} un</span></td>
+            <td>
+              <input type="number" min="1" max="9999" class="qty-mini" data-restock-qty="${esc(id)}" value="${item.qty}" />
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button style="padding:4px 8px;font-size:11px;" data-restock-goto="${esc(id)}" title="Abrir chave">👁️</button>
+              <button class="danger" style="padding:4px 8px;font-size:11px;" data-restock-del="${esc(id)}" title="Remover da lista">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Cód. ${esc(makerLabel)}</th>
+              <th>Modelo / Descrição</th>
+              <th>Estoque Atual</th>
+              <th>Pedir (un)</th>
+              <th style="text-align:right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      wrap.querySelectorAll('[data-restock-qty]').forEach((inp) => {
+        inp.onchange = (e) => {
+          const id = e.target.getAttribute('data-restock-qty');
+          const v = Math.max(1, parseInt(e.target.value, 10) || 1);
+          if (state.restockMap[id]) {
+            state.restockMap[id].qty = v;
+            saveRestock();
+            const sum = getValidRestockIds().reduce((acc, k) => acc + (parseInt(state.restockMap[k].qty, 10) || 1), 0);
+            $('restockSummaryPill').textContent = `${getValidRestockIds().length} modelo(s) • ${sum} unidades no pedido`;
+          }
+        };
+      });
+
+      wrap.querySelectorAll('[data-restock-del]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-restock-del');
+          delete state.restockMap[id];
+          saveRestock();
+          renderRestockModal();
+          renderList();
+          renderDetail();
+        };
+      });
+
+      wrap.querySelectorAll('[data-restock-goto]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-restock-goto');
+          if (state.chaves[id]) {
+            state.selectedId = id;
+            $('modalRestock').classList.remove('open');
+            renderList();
+            renderDetail();
+          }
+        };
+      });
+    }
+
+    function buildRestockWhatsAppText() {
+      const ids = getValidRestockIds();
+      if (ids.length === 0) return '';
+      const makerKey = state.prefs.orderMaker || 'land';
+      const makerLabel = (MAKER_BY_KEY[makerKey] && MAKER_BY_KEY[makerKey].label) || 'Land';
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      let totalUn = 0;
+
+      const lines = ids.map((id, i) => {
+        const c = state.chaves[id];
+        const qty = parseInt(state.restockMap[id].qty, 10) || 1;
+        totalUn += qty;
+        const code = getMakerValue(c, makerKey);
+        const codeTxt = code ? `${makerLabel} ${code}` : `${keyLabel(c)} (sem cód. ${makerLabel})`;
+        const zamac = c.categoria === 'Tetra Zamac' ? ' [ZAMAC]' : '';
+        return `${i + 1}. *${codeTxt}*${zamac} — ${qty} un (${c.nome || 'Sem nome'})`;
+      });
+
+      return [
+        `*PEDIDO DE CHAVES — GI MULTI COMERCIO*`,
+        `Data: ${hoje} | Tabela: *${makerLabel}*`,
+        `----------------------------------`,
+        ...lines,
+        `----------------------------------`,
+        `Total: *${ids.length} modelos* (${totalUn} unidades)`
+      ].join('\n');
+    }
+
+    function exportRestockCsv() {
+      const ids = getValidRestockIds();
+      if (ids.length === 0) return showToast('A lista de reposição está vazia.', 'warn');
+      const makerKey = state.prefs.orderMaker || 'land';
+      const makerLabel = (MAKER_BY_KEY[makerKey] && MAKER_BY_KEY[makerKey].label) || 'Land';
+      const sep = ';';
+      const header = [`Cod_${makerLabel}`, 'Cod_Land', 'Marca', 'Categoria', 'Descricao', 'Estoque_Atual', 'Qtd_Pedir'].join(sep);
+      const rows = ids.map((id) => {
+        const c = state.chaves[id];
+        const qty = parseInt(state.restockMap[id].qty, 10) || 1;
+        const clean = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        return [
+          clean(getMakerValue(c, makerKey) || ''),
+          clean(c.land),
+          clean(getMarca(c)),
+          clean(c.categoria || 'Geral'),
+          clean(c.nome || ''),
+          c.estoque || 0,
+          qty
+        ].join(sep);
+      });
+
+      const csv = '\uFEFF' + [header, ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pedido_chaves_${makerKey}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV do pedido gerado com sucesso!');
+    }
+
+    function printRestockList() {
+      const ids = getValidRestockIds();
+      if (ids.length === 0) return showToast('A lista de reposição está vazia.', 'warn');
+      const makerKey = state.prefs.orderMaker || 'land';
+      const makerLabel = (MAKER_BY_KEY[makerKey] && MAKER_BY_KEY[makerKey].label) || 'Land';
+      const hoje = new Date().toLocaleString('pt-BR');
+      let totalUn = 0;
+
+      const rows = ids.map((id, i) => {
+        const c = state.chaves[id];
+        const qty = parseInt(state.restockMap[id].qty, 10) || 1;
+        totalUn += qty;
+        const code = getMakerValue(c, makerKey) || `— (${keyLabel(c)})`;
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${esc(code)}</strong></td>
+            <td>${esc(c.land || '—')}</td>
+            <td>${esc(c.nome || '')}${c.categoria === 'Tetra Zamac' ? ' [ZAMAC]' : ''}</td>
+            <td>${c.estoque || 0}</td>
+            <td><strong>${qty}</strong></td>
+            <td style="width:70px;">[ &nbsp; ]</td>
+          </tr>`;
+      }).join('');
+
+      $('printArea').innerHTML = `
+        <h2>GI MULTI COMERCIO — Pedido de Reposição de Chaves</h2>
+        <p>Gerado em: ${esc(hoje)} | Fabricante: <strong>${esc(makerLabel)}</strong> | ${ids.length} modelos (${totalUn} unidades)</p>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cód. ${esc(makerLabel)}</th>
+              <th>Land</th>
+              <th>Descrição</th>
+              <th>Est.</th>
+              <th>Pedir</th>
+              <th>Conf.</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+      window.print();
+    }
+
+    async function receiveRestockOrder() {
+      const ids = getValidRestockIds();
+      if (ids.length === 0) return showToast('A lista de reposição está vazia.', 'warn');
+      if (!confirm(`Confirmar entrada de estoque de ${ids.length} modelo(s) da lista de reposição? As quantidades serão somadas ao estoque atual.`)) return;
+
+      let okCount = 0;
+      for (const id of ids) {
+        const c = state.chaves[id];
+        const qty = Math.max(1, parseInt(state.restockMap[id].qty, 10) || 1);
+        const novoEst = (c.estoque || 0) + qty;
+        const res = await window.api.updateStock(id, novoEst);
+        if (res && res.ok) {
+          state.chaves[id].estoque = res.estoque;
+          delete state.restockMap[id];
+          okCount++;
+        }
+      }
+      saveRestock();
+      renderRestockModal();
+      renderList();
+      renderDetail();
+      showToast(`Entrada concluída! Estoque atualizado em ${okCount} chave(s).`);
+    }
+
+    // ================= BAIXA RÁPIDA & GIRO =================
+    async function registerQuickCopy(id) {
+      const c = state.chaves[id];
+      if (!c) return;
+      const atual = c.estoque || 0;
+      const novo = Math.max(0, atual - 1);
+      const res = await window.api.updateStock(id, novo);
+      if (!res || !res.ok) return showToast('Erro ao dar baixa no estoque.', 'error');
+
+      state.chaves[id].estoque = res.estoque;
+      state.salesLog.unshift({ id: c.id, land: c.land, label: keyLabel(c), nome: c.nome || '', ts: Date.now(), hadStock: atual > 0 });
+      if (state.salesLog.length > 2000) state.salesLog.length = 2000;
+      saveJson(STORAGE_KEYS.sales, state.salesLog);
+
+      let extraMsg = '';
+      if (res.estoque <= state.prefs.lowThreshold) {
+        if (state.prefs.autoRestock && ensureInRestock(id)) {
+          extraMsg = ' • Incluída automaticamente no Pedido!';
+        } else if (res.estoque === 0) {
+          extraMsg = ' • ATENÇÃO: Estoque ZERADO!';
+        }
+      }
+
+      renderList();
+      if (state.selectedId === id) renderDetail();
+      showToast(`✂️ Cópia registrada! ${keyLabel(c)}: agora ${res.estoque} un.${extraMsg}`, res.estoque <= state.prefs.lowThreshold ? 'warn' : 'ok');
+    }
+
+    function renderSalesModal() {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const start7d = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+      let todayCount = 0;
+      let weekCount = 0;
+      const rankMap = {};
+
+      state.salesLog.forEach((s) => {
+        if (s.ts >= startToday) todayCount++;
+        if (s.ts >= start7d) weekCount++;
+        if (!rankMap[s.id]) rankMap[s.id] = { id: s.id, land: s.land, label: s.label || `Land ${s.land}`, nome: s.nome, total: 0, lastTs: s.ts };
+        rankMap[s.id].total++;
+        if (s.ts > rankMap[s.id].lastTs) rankMap[s.id].lastTs = s.ts;
+      });
+
+      $('salesKpiGrid').innerHTML = `
+        <div class="kpi-card"><span>Cópias Hoje</span><strong>${todayCount}</strong></div>
+        <div class="kpi-card"><span>Últimos 7 Dias</span><strong>${weekCount}</strong></div>
+        <div class="kpi-card"><span>Total Registrado</span><strong>${state.salesLog.length}</strong></div>
+      `;
+
+      const top = Object.values(rankMap).sort((a, b) => b.total - a.total).slice(0, 15);
+      const wrap = $('salesRankWrap');
+      if (top.length === 0) {
+        wrap.innerHTML = `<div style="padding:30px;text-align:center;color:#94a3b8;font-size:13px;">Nenhuma cópia registrada ainda. Use o botão <b>✂️ Fiz 1 Cópia (-1)</b> ou a tecla <b>F2</b> no balcão.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Chave</th>
+              <th>Cópias</th>
+              <th>Estoque Atual</th>
+              <th>Última Saída</th>
+              <th style="text-align:right;">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${top.map((item, idx) => {
+              const cur = state.chaves[item.id];
+              const est = cur ? (cur.estoque || 0) : '—';
+              const pill = cur ? (est === 0 ? 'stock-zero' : est <= state.prefs.lowThreshold ? 'stock-low' : 'stock-ok') : '';
+              return `
+                <tr>
+                  <td><b>${idx + 1}º</b></td>
+                  <td><b>${esc(cur ? keyLabel(cur) : item.label)}</b> — ${esc(cur ? cur.nome : item.nome)}</td>
+                  <td><strong style="color:#34d399;">${item.total}x</strong></td>
+                  <td>${cur ? `<span class="stock-pill ${pill}">${est} un</span>` : '—'}</td>
+                  <td style="color:#94a3b8;">${new Date(item.lastTs).toLocaleString('pt-BR')}</td>
+                  <td style="text-align:right;">
+                    ${cur ? `<button style="padding:4px 8px;font-size:11px;" data-sales-goto="${esc(item.id)}">Abrir</button>` : ''}
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      wrap.querySelectorAll('[data-sales-goto]').forEach((btn) => {
+        btn.onclick = () => {
+          state.selectedId = btn.getAttribute('data-sales-goto');
+          $('modalSales').classList.remove('open');
+          renderList();
+          renderDetail();
+        };
+      });
+    }
+
+    // ================= LUPA / ZOOM =================
+    const zoomState = { scale: 1, rot: 0, mirror: false, contrast: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+
+    function applyZoomTransform() {
+      const img = $('zoomImg');
+      const sx = zoomState.mirror ? -zoomState.scale : zoomState.scale;
+      img.style.transform = `translate(${zoomState.x}px, ${zoomState.y}px) scale(${sx}, ${zoomState.scale}) rotate(${zoomState.rot}deg)`;
+      img.classList.toggle('high-contrast', zoomState.contrast);
+      $('zoomLevelLabel').textContent = `${Math.round(zoomState.scale * 100)}%${zoomState.mirror ? ' • Espelhada' : ''}${zoomState.contrast ? ' • Contraste' : ''}`;
+    }
+
+    function openZoomModal(c, photo) {
+      if (!photo) return showToast('Esta chave não possui foto vinculada.', 'warn');
+      zoomState.scale = 1.4;
+      zoomState.rot = 0;
+      zoomState.mirror = false;
+      zoomState.contrast = false;
+      zoomState.x = 0;
+      zoomState.y = 0;
+      $('zoomTitle').textContent = `🔍 ${keyLabel(c)} — ${c.nome || 'Inspeção de Perfil'}`;
+      $('zoomImg').src = photo.url;
+      applyZoomTransform();
+      $('modalZoom').classList.add('open');
+    }
+
+    // ================= COMPARADOR LADO A LADO =================
+    function updateCompareBanner() {
+      const banner = $('compareBanner');
+      if (!state.compareIdA || !state.chaves[state.compareIdA]) {
+        state.compareIdA = null;
+        banner.classList.remove('show');
+        return;
+      }
+      const ca = state.chaves[state.compareIdA];
+      $('compareBannerText').innerHTML = `⚖️ <strong>Chave A fixada:</strong> ${esc(keyLabel(ca))} — ${esc(ca.nome || 'Sem nome')}. Selecione outra chave na lista e clique em <b>Comparar com Chave Atual</b>.`;
+      banner.classList.add('show');
+    }
+
+    function openCompareModal(idA, idB) {
+      const ca = state.chaves[idA];
+      const cb = state.chaves[idB];
+      if (!ca || !cb) return;
+
+      const buildCol = (c, tag) => {
+        const photo = getKeyPhoto(c);
+        const est = c.estoque || 0;
+        const note = state.benchNotes[c.id] || '';
+        return `
+          <div class="compare-col">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <span style="font-size:10px;background:#1d4ed8;padding:2px 6px;border-radius:4px;font-weight:800;">${tag}</span>
+                <strong style="font-size:16px;margin-left:6px;">${esc(keyLabel(c))}</strong>
+                <div style="font-size:12px;color:#94a3b8;margin-top:2px;">${esc(c.nome || 'Sem descrição')}${getMarca(c) ? ` • 🏷️ ${esc(getMarca(c))}` : ''} • Estoque: <b>${est} un</b></div>
+              </div>
+              ${photo ? `<button style="padding:4px 8px;font-size:11px;" data-cmp-mirror="${tag}">🪞 Espelhar</button>` : ''}
+            </div>
+            <div class="compare-photo">
+              ${photo
+                ? `<img id="cmpImg_${tag}" src="${esc(photo.url)}" alt="${esc(keyLabel(c))}" />`
+                : `<span style="color:#475569;font-size:12px;">Sem foto</span>`
+              }
+            </div>
+            <div class="compare-codes">
+              ${MAKERS.map((m) => `
+                <div class="compare-code-item">
+                  <span>${esc(m.label)}</span>
+                  <b>${esc(getMakerValue(c, m.key) || '—')}</b>
+                </div>`).join('')}
+            </div>
+            ${note ? `<div style="font-size:12px;color:#fde68a;background:#451a03;padding:6px 8px;border-radius:6px;">📝 ${esc(note)}</div>` : ''}
+          </div>
+        `;
+      };
+
+      $('compareGrid').innerHTML = buildCol(ca, 'CHAVE A') + buildCol(cb, 'CHAVE B');
+      $('compareGrid').querySelectorAll('[data-cmp-mirror]').forEach((btn) => {
+        btn.onclick = () => {
+          const tag = btn.getAttribute('data-cmp-mirror');
+          const img = document.getElementById('cmpImg_' + tag);
+          if (img) img.classList.toggle('mirrored');
+        };
+      });
+      $('modalCompare').classList.add('open');
+    }
+
+    // ================= UI PRINCIPAL =================
+    function updateMakerUI() {
+      const maker = state.sourceMaker;
+      const input = $('searchInput');
+      const labelEl = $('makerActiveLabel');
+
+      document.querySelectorAll('.maker-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-maker') === maker);
+      });
+
+      if (maker === 'all') {
+        labelEl.textContent = 'Todos';
+        input.placeholder = 'Busque por código, nome ou nota de bancada... (atalho: /)';
+      } else {
+        const info = MAKER_BY_KEY[maker];
+        labelEl.textContent = `Origem: ${info.label}`;
+        input.placeholder = `Digite o código ${info.label} para converter...`;
+      }
+    }
+
+    function updatePhotoDiagnostics() {
+      const bar = $('photoAlertBar');
+      const txt = $('photoAlertText');
+      const r = state.photoReport;
+      if (!r) { bar.classList.remove('show'); return; }
+
+      if (r.matchedCount > 0) {
+        if (r.duplicatePhotos && r.duplicatePhotos.length > 0) {
+          txt.innerHTML = `⚠️ ${r.duplicatePhotos.length} foto(s) Gold ignorada(s) porque esse código Gold já pertence a outra chave (não foi criada chave duplicada). Ex.: <b>${esc(r.duplicatePhotos.slice(0, 3).join(' | '))}</b>`;
+          bar.classList.add('show');
+          return;
+        }
+        if (r.archivesFound && r.archivesFound.length > 0) {
+          txt.innerHTML = `⚠️ Pasta lida: <code>${esc(r.dir)}</code> (${r.matchedCount} fotos). Arquivo compactado ignorado: <b>${esc(r.archivesFound.join(', '))}</b>.`;
+          bar.classList.add('show');
+        } else {
+          bar.classList.remove('show');
+        }
+        return;
+      }
+
+      if (!r.dirExists) {
+        txt.innerHTML = `⚠️ A pasta <code>${esc(r.dir)}</code> não existe. Cole a pasta <b>fotos</b> na raiz do programa ou clique em <b>Selecionar Arquivos de Foto</b>.`;
+        bar.classList.add('show');
+      } else if (r.archivesFound && r.archivesFound.length > 0) {
+        txt.innerHTML = `⚠️ Encontrei arquivo compactado (<b>${esc(r.archivesFound.join(', '))}</b>) em <code>${esc(r.dir)}</code>. Extraia as imagens e clique em <b>Recarregar Fotos</b>.`;
+        bar.classList.add('show');
+      } else if (r.totalImagesFound > 0 && r.unmatchedFiles.length > 0) {
+        txt.innerHTML = `⚠️ Encontrei <b>${r.totalImagesFound} imagens</b> em <code>${esc(r.dir)}</code>, mas o nome não foi reconhecido (ex.: <b>${esc(r.unmatchedFiles.slice(0, 3).join(', '))}</b>).`;
+        bar.classList.add('show');
+      } else {
+        txt.innerHTML = `ℹ️ Nenhuma imagem encontrada em <code>${esc(r.dir)}</code>. Cole as fotos lá ou clique em <b>Selecionar Arquivos de Foto</b>.`;
+        bar.classList.add('show');
+      }
+    }
+
+    function setAdminMode(active) {
+      state.adminMode = active;
+      document.body.classList.toggle('admin-mode', active);
+      $('btnAdminToggle').textContent = active ? '🔓 Modo Admin (Ativo)' : '🔒 Modo Chaveiro';
+      $('btnAdminToggle').classList.toggle('admin-on', active);
+      renderDetail();
+    }
+
+    function getMatchRank(c, query, queryCode) {
+      if (!query) return 99;
+
+      if (state.sourceMaker !== 'all') {
+        const rawVal = getMakerValue(c, state.sourceMaker);
+        if (state.sourceMaker === 'land' && normalizeSearch(c.id) === query) return 1;
+        return codeRank(rawVal, query, queryCode);
+      }
+
+      const land = normalizeSearch(c.land);
+      const id = normalizeSearch(c.id);
+      if (land === query || id === query || (queryCode && normalizeCodeCompare(c.land) === queryCode)) return 1;
+      if (land.startsWith(query)) return 2;
+      const exactMaker = ['gold', 'jas', 'dovale', 'jma', 'silca'].some((k) => codeRank(getMakerValue(c, k), query, queryCode) === 1);
+      if (exactMaker) return 3;
+      return 4;
+    }
+
+    function getFilteredList() {
+      const rawQuery = $('searchInput').value;
+      const query = normalizeSearch(rawQuery);
+      const queryCode = normalizeCodeCompare(rawQuery);
+      const maker = state.sourceMaker;
+      const all = Object.values(state.chaves);
+      const lowLim = state.prefs.lowThreshold ?? 2;
+
+      const filtered = all.filter((c) => {
+        if (state.filter === 'converted' && !hasConversion(c)) return false;
+        if (state.filter === 'unconverted' && hasConversion(c)) return false;
+        if (state.filter === 'zamac' && c.categoria !== 'Tetra Zamac') return false;
+        if (state.filter === 'instock' && (c.estoque || 0) <= 0) return false;
+        if (state.filter === 'low' && (c.estoque || 0) > lowLim) return false;
+        if (state.filter === 'restock' && !state.restockMap[c.id]) return false;
+        if (state.filter === 'favorites' && !state.favorites[c.id]) return false;
+        if (state.filter === 'noland' && !isNoLand(c)) return false;
+        if (state.marcaFilter === '__sem__' && getMarca(c)) return false;
+        if (state.marcaFilter && state.marcaFilter !== '__sem__' && getMarca(c) !== state.marcaFilter) return false;
+        if (state.filter === 'hasdovale' && !c.dovale) return false;
+
+        if (maker !== 'all') {
+          const makerVal = getMakerValue(c, maker);
+          if (!makerVal) return false;
+          if (!query) return true;
+
+          if (codeRank(makerVal, query, queryCode) < 4) return true;
+          if (maker === 'land' && normalizeSearch(c.id).includes(query)) return true;
+          if (normalizeSearch(c.nome).includes(query)) return true;
+          if (normalizeSearch(getMarca(c)).includes(query)) return true;
+          return false;
+        }
+
+        if (!query) return true;
+        const note = state.benchNotes[c.id] || '';
+        const hay = normalizeSearch(`${c.land} ${c.id} ${c.nome} ${c.marca || ''} ${c.categoria} ${c.gold} ${c.jas} ${c.dovale} ${c.jma} ${c.silca} ${note}`);
+        return hay.includes(query);
+      });
+
+      filtered.sort((a, b) => {
+        if (query) {
+          const ra = getMatchRank(a, query, queryCode);
+          const rb = getMatchRank(b, query, queryCode);
+          if (ra !== rb) return ra - rb;
+        }
+        if (maker !== 'all' && maker !== 'land') {
+          const va = getMakerValue(a, maker);
+          const vb = getMakerValue(b, maker);
+          const na = parseInt(va, 10);
+          const nb = parseInt(vb, 10);
+          if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+          const cmp = va.localeCompare(vb);
+          if (cmp !== 0) return cmp;
+        }
+        const na = parseInt(a.land, 10) || (isNoLand(a) ? 1000000 + (parseInt(firstCode(a.gold || a.dovale), 10) || 0) : 999999);
+        const nb = parseInt(b.land, 10) || (isNoLand(b) ? 1000000 + (parseInt(firstCode(b.gold || b.dovale), 10) || 0) : 999999);
+        if (na !== nb) return na - nb;
+        return a.id.localeCompare(b.id);
+      });
+
+      return { filtered, totalAll: all.length, totalConverted: all.filter(hasConversion).length };
+    }
+
+    function renderList() {
+      refreshMarcaUI();
+      const listEl = $('keyList');
+      const { filtered, totalAll, totalConverted } = getFilteredList();
+      const maker = state.sourceMaker;
+      const makerInfo = maker !== 'all' ? MAKER_BY_KEY[maker] : null;
+      const lowLim = state.prefs.lowThreshold ?? 2;
+
+      $('statTotal').textContent = `${filtered.length} / ${totalAll} chaves`;
+      $('statConv').textContent = `${totalConverted} conv.`;
+      $('statFotos').textContent = `${Object.keys(state.photosMap).length} fotos`;
+
+      if (filtered.length === 0) {
+        const msg = makerInfo
+          ? `Nenhuma chave encontrada para <b>${esc(makerInfo.label)}</b> com esse filtro.`
+          : 'Nenhuma chave encontrada para essa busca.';
+        listEl.innerHTML = `<div style="padding:20px 12px;text-align:center;color:#94a3b8;font-size:12.5px;line-height:1.5;">${msg}</div>`;
+        return;
+      }
+
+      const slice = filtered.slice(0, state.displayLimit);
+      listEl.innerHTML = slice.map((c) => {
+        const est = c.estoque || 0;
+        const pillClass = est === 0 ? 'stock-zero' : est <= lowLim ? 'stock-low' : 'stock-ok';
+        const activeClass = c.id === state.selectedId ? 'active' : '';
+        const catTag = c.categoria === 'Tetra Zamac' ? '<span class="cat-tag">ZAMAC</span>' : '';
+        const dotClass = hasConversion(c) ? 'yes' : 'no';
+        const inRestock = Boolean(state.restockMap[c.id]);
+        const isFav = Boolean(state.favorites[c.id]);
+        const hasNote = Boolean(state.benchNotes[c.id]);
+
+        let codeLineHtml = '';
+        if (makerInfo && maker !== 'land') {
+          const mVal = getMakerValue(c, maker);
+          codeLineHtml = `
+            <span class="conv-dot ${dotClass}" title="${hasConversion(c) ? 'Com conversão' : 'Sem conversão ainda'}"></span>
+            <span class="maker-match-pill">${esc(makerInfo.label)} ${esc(mVal)}</span>
+            <span class="land-sub-pill">${esc(isNoLand(c) ? 'sem Land' : keyLabel(c))}</span>
+            ${catTag}
+          `;
+        } else {
+          codeLineHtml = `
+            <span class="conv-dot ${dotClass}" title="${hasConversion(c) ? 'Com conversão' : 'Sem conversão ainda'}"></span>
+            ${esc(keyLabel(c))} ${isNoLand(c) ? '<span class="noland-tag">SEM LAND</span>' : ''} ${catTag}
+          `;
+        }
+
+        return `
+          <div class="key-item ${activeClass}" data-id="${esc(c.id)}">
+            <div class="key-item-main">
+              <div class="key-item-code">
+                ${codeLineHtml}
+                ${isFav ? '<span class="mini-flag" title="Favorita">⭐</span>' : ''}
+                ${hasNote ? '<span class="mini-flag" title="Possui nota de bancada">📝</span>' : ''}
+              </div>
+              <div class="key-item-name">${(getMarca(c) && !normalizeSearch(c.nome).startsWith(normalizeSearch(getMarca(c)))) ? `<span class="marca-mini">${esc(getMarca(c))} •</span> ` : ''}${esc(c.nome || 'Sem descrição')}</div>
+            </div>
+            <div class="key-item-right">
+              <button class="quick-cart-btn ${inRestock ? 'in-list' : ''}" data-quick-restock="${esc(c.id)}" title="${inRestock ? 'Remover do pedido de reposição' : 'Incluir no pedido de reposição'}">🛒</button>
+              <span class="stock-pill ${pillClass}">${est} un</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (filtered.length > state.displayLimit) {
+        const restante = filtered.length - state.displayLimit;
+        listEl.innerHTML += `
+          <button id="btnLoadMore" style="margin-top:6px;width:100%;">
+            ⬇️ Carregar mais chaves (+${restante} restantes)
+          </button>`;
+        $('btnLoadMore').onclick = () => {
+          state.displayLimit += 300;
+          renderList();
+        };
+      }
+    }
+
+    function buildConversionPanelHtml(c) {
+      const activeOriginKey = state.sourceMaker === 'all' ? baseMakerOf(c) : state.sourceMaker;
+      const originMaker = MAKER_BY_KEY[activeOriginKey] || MAKER_BY_KEY.land;
+      const targetMakers = MAKERS.filter((m) => m.key !== originMaker.key);
+
+      const originVal = getMakerValue(c, originMaker.key);
+      const originRo = (originMaker.isBase || !state.adminMode) ? 'readonly' : '';
+
+      const targetsHtml = targetMakers.map((m) => {
+        const val = getMakerValue(c, m.key);
+        const ro = (m.isBase || !state.adminMode) ? 'readonly' : '';
+        const hasValClass = val ? 'has-code' : '';
+        const copyClass = (!state.adminMode && val) ? 'copyable' : '';
+        const basePill = m.isBase ? '<span class="base-pill">BASE</span>' : '';
+        return `
+          <div class="conv-box ${hasValClass} ${copyClass}" data-copy-maker="${esc(m.label)}" data-copy-val="${esc(val)}" title="${!state.adminMode && val ? 'Clique para copiar código' : ''}">
+            <label for="${esc(m.inputId)}">
+              <span>${esc(m.label)}</span>
+              ${basePill}
+            </label>
+            <input id="${esc(m.inputId)}" value="${esc(val)}" placeholder="—" ${ro} />
+          </div>
+        `;
+      }).join('');
+
+      const originSubtitle = originMaker.isBase
+        ? 'Código base do catálogo Land'
+        : isNoLand(c) && state.sourceMaker === 'all'
+        ? `Chave sem código Land — base: ${originMaker.label}`
+        : `Chave de entrada selecionada (${originMaker.label})`;
+
+      return `
+        <h2>
+          <span>Conversão Dinâmica — ${esc(originMaker.label)} ➔ Outros 5 Fabricantes</span>
+          <button id="btnCopyAllCodes" style="padding:4px 9px;font-size:11px;">📋 Copiar Tudo</button>
+        </h2>
+        <div class="conv-dynamic">
+          <div class="conv-origin-box" data-copy-maker="${esc(originMaker.label)}" data-copy-val="${esc(originVal)}" title="${!state.adminMode && originVal ? 'Clique para copiar código' : ''}">
+            <span class="conv-origin-badge">Chave de Entrada</span>
+            <div class="conv-origin-maker">${esc(originMaker.label)}</div>
+            <input id="${esc(originMaker.inputId)}" value="${esc(originVal)}" placeholder="—" ${originRo} />
+            <div class="conv-origin-hint">${esc(originSubtitle)}</div>
+          </div>
+
+          <div class="conv-arrow" aria-hidden="true">➔</div>
+
+          <div class="conv-targets-wrap">
+            <div class="conv-targets-title">
+              <span>Conversões Equivalentes</span>
+              ${!state.adminMode ? '<span style="color:#64748b;font-size:10px;text-transform:none;">Clique em qualquer código para copiar</span>' : ''}
+            </div>
+            <div class="conv-targets-grid">
+              ${targetsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetail() {
+      const pane = $('detailPane');
+
+      if (!state.apiReady) {
+        pane.innerHTML = `
+          <div class="empty-state">
+            <div class="error-banner">
+              <strong>Erro de conexão interna (preload.js / main.js):</strong><br>
+              ${esc(window.__LAST_BOOT_ERROR__ || 'A ponte window.api não respondeu.')}<br><br>
+              Verifique os arquivos na pasta do projeto e reinicie com <code>npm start</code>.
+            </div>
+          </div>`;
+        return;
+      }
+
+      const totalKeys = Object.keys(state.chaves).length;
+      if (totalKeys === 0) {
+        pane.innerHTML = `
+          <div class="empty-state">
+            <h2>Bem-vindo ao Chaveiro Pro</h2>
+            <p>Importe primeiro o <strong>Índice Land (1.141 chaves)</strong> e depois a <strong>Tabela de Conversões</strong>:</p>
+            <div class="empty-actions">
+              <button class="primary" id="btnQuickImport">📥 1. Importar Planilha (Índice ou Conversões)</button>
+              <button id="btnQuickFiles">📷 2. Selecionar Arquivos de Foto</button>
+              <button id="btnQuickFotos">📁 3. Escolher Pasta de Fotos</button>
+            </div>
+          </div>`;
+        $('btnQuickImport').onclick = () => $('btnImportExcel').click();
+        $('btnQuickFiles').onclick = () => runImportPhotoFiles();
+        $('btnQuickFotos').onclick = () => runSelectFotosDir();
+        return;
+      }
+
+      const c = state.chaves[state.selectedId];
+      if (!c) {
+        pane.innerHTML = `
+          <div class="empty-state">
+            <h2>Selecione uma chave na lista à esquerda</h2>
+            <p>Escolha um fabricante acima da busca e digite o código para converter automaticamente.</p>
+          </div>`;
+        return;
+      }
+
+      const photo = getKeyPhoto(c);
+      const recommendedName = getRecommendedPhotoName(c.id);
+      const inRestock = Boolean(state.restockMap[c.id]);
+      const isFav = Boolean(state.favorites[c.id]);
+      const benchNote = state.benchNotes[c.id] || '';
+
+      const subsHtml = (c.substituicoes || []).length
+        ? c.substituicoes.map((s, idx) => {
+            const target = state.chaves[s.id];
+            const label = target ? `${keyLabel(target)} — ${target.nome}` : `${s.id} (não cadastrada)`;
+            return `
+              <div class="sub-item" data-jump="${esc(s.id)}">
+                <div>
+                  <div class="sub-badge">${esc(label)}</div>
+                  ${s.nota ? `<div class="sub-note">${esc(s.nota)}</div>` : ''}
+                </div>
+                <button class="admin-only danger" data-del-sub="${idx}" style="padding:4px 8px;">✕</button>
+              </div>
+            `;
+          }).join('')
+        : '<div class="subs-empty">Nenhuma substituição cadastrada para este modelo.</div>';
+
+      const activeOriginKey = state.sourceMaker === 'all' ? baseMakerOf(c) : state.sourceMaker;
+      const originInfo = MAKER_BY_KEY[activeOriginKey] || MAKER_BY_KEY.land;
+      const originCode = getMakerValue(c, originInfo.key);
+      const headerCodePrefix = isNoLand(c)
+        ? (originCode ? `${originInfo.label} ${originCode} (sem Land)` : `${keyLabel(c)} (sem Land)`)
+        : (originInfo.key !== 'land' && originCode)
+        ? `${originInfo.label} ${originCode} (${keyLabel(c)})`
+        : `${keyLabel(c)}`;
+
+      const nSubs = (c.substituicoes || []).length;
+      pane.innerHTML = `
+        <div class="card photo-card">
+          <div class="photo-box" id="photoBox">
+            ${photo
+              ? `<img id="keyImg" src="${esc(photo.url)}" alt="Chave ${esc(keyLabel(c))}" title="Clique para ampliar / espelhar" />`
+              : `<div class="photo-placeholder">
+                   <span>Foto não encontrada para ${esc(keyLabel(c))}.</span>
+                   <small style="color:#64748b;">Salve na pasta <b>fotos</b> como:<br><b>${esc(recommendedName)}</b></small>
+                   <button id="btnPlaceholderReload" class="primary">🔄 Recarregar Pasta de Fotos</button>
+                 </div>`
+            }
+          </div>
+
+          <div class="photo-tools">
+            <button id="btnOpenZoom" ${photo ? '' : 'disabled'} title="Abrir lupa com zoom, rotação e espelhamento">🔍 Ampliar</button>
+            <button id="btnPinCompare" title="Fixar esta chave para comparar lado a lado com outra">
+              ${state.compareIdA && state.compareIdA !== c.id ? '⚖️ Comparar Agora' : '⚖️ Comparar'}
+            </button>
+          </div>
+
+          <div class="photo-meta">
+            <div class="photo-meta-row" title="Arquivo atual: ${esc(photo ? photo.filename : 'nenhum')} • Nome sem conflito: ${esc(recommendedName)}">
+              <span>Foto:</span>
+              <code>${esc(photo ? photo.filename : recommendedName)}</code>
+              <button id="btnCopyPhotoName" class="mini-btn" title="Copiar o nome sem conflito (${esc(recommendedName)})">📋</button>
+            </div>
+            <div class="admin-block" style="gap:6px;">
+              <button class="primary" id="btnOpenPhotoStudio" style="flex:1;" title="Tirar 2 fotos (deitada + frente redonda com fresas) ou enviar pelo celular via QR Code">📸 2 Fotos / Celular</button>
+              <button id="btnSetKeyPhoto" title="Escolher um arquivo de foto do computador">📁</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-right">
+          <div class="card card-head">
+            <div class="detail-header">
+              <div style="flex:1;min-width:0;">
+                <div class="detail-title-row">
+                  <button id="btnToggleFav" class="fav-btn ${isFav ? 'active' : ''}" title="${isFav ? 'Remover dos favoritos' : 'Marcar como favorita'}">${isFav ? '⭐' : '☆'}</button>
+                  <div class="detail-title" title="${esc(headerCodePrefix)} — ${esc(c.nome || 'Sem nome')}">${esc(headerCodePrefix)} — ${esc(c.nome || 'Sem nome')}</div>
+                  ${getMarca(c)
+                    ? `<span class="marca-chip" id="btnMarcaChip" title="Marca da fechadura / veículo — clique para ver todas as chaves ${esc(getMarca(c))}">🏷️ ${esc(getMarca(c))}</span>`
+                    : `<span class="marca-chip vazia" id="btnMarcaChip" title="${state.adminMode ? 'Digite a marca no campo Marca abaixo' : 'Sem marca cadastrada'}">🏷️ sem marca</span>`}
+                </div>
+                <div class="detail-sub">Categoria: <strong>${esc(c.categoria || 'Geral')}</strong> • ID Interno: <code>${esc(c.id)}</code></div>
+              </div>
+              <div class="stock-control">
+                <span style="font-size:11px;color:#94a3b8;font-weight:700;">ESTOQUE</span>
+                <button id="btnStockMinus">−</button>
+                <input id="inputStock" type="number" min="0" value="${c.estoque || 0}" />
+                <button id="btnStockPlus">+</button>
+              </div>
+            </div>
+
+            <div class="counter-toolbar">
+              <button id="btnQuickCopy" class="success" title="Desconta 1 do estoque e registra no giro do dia (F2)">✂️ Fiz 1 Cópia</button>
+              <button id="btnToggleRestockDetail" class="${inRestock ? 'warning' : ''}" title="Incluir ou remover esta chave da relação de pedido (F4)">
+                ${inRestock ? '✓ Na Reposição' : '🛒 Reposição'}
+              </button>
+              <div class="bench-note-box" title="Nota técnica / localização na parede (Enter salva)">
+                <span class="bench-note-label">📝</span>
+                <input id="inputBenchNote" type="text" value="${esc(benchNote)}" placeholder="Nota: gancho B-14 • morsa lado B • R$ 15,00..." />
+                <button id="btnSaveBenchNote" class="primary mini-btn" title="Salvar nota">💾</button>
+              </div>
+            </div>
+
+            <div class="admin-block edit-name-row">
+              <input id="fNomeEdit" type="text" value="${esc(c.nome)}" placeholder="Nome / descrição da chave" title="Atualizar nome / descrição da chave" />
+              <input id="fMarcaEdit" type="text" list="marcasList" value="${esc(getMarca(c))}" placeholder="🏷️ Marca" title="Marca da fechadura / veículo (Papaiz, Stam, Soprano, VW...)" style="flex:0 0 150px;" />
+              <button class="success" id="btnSaveConversions" title="Salva o nome e os códigos digitados nas conversões">💾 Salvar</button>
+              <button class="danger" id="btnDeleteKey">🗑️ Excluir</button>
+            </div>
+          </div>
+
+          <div class="card card-conv">
+            ${buildConversionPanelHtml(c)}
+          </div>
+
+          <div class="card card-subs">
+            <h2>
+              <span>Substituições Compatíveis ("Chaves que Dão Certinho")</span>
+              <span class="subs-count">${nSubs ? `${nSubs} cadastrada(s)` : ''}</span>
+            </h2>
+            <div class="subs-list">${subsHtml}</div>
+            <div class="sub-form admin-block">
+              <input id="subCodeInput" type="text" placeholder="Cód. substituta (113, TZ-4, GOLD-150)" style="max-width:210px;" />
+              <input id="subNoteInput" type="text" placeholder="Observação (ex: mesma lâmina)" />
+              <button class="primary" id="btnAddSub">+ Adicionar</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const imgEl = $('keyImg');
+      if (imgEl && photo) {
+        imgEl.onclick = () => openZoomModal(c, photo);
+        imgEl.onerror = () => {
+          $('photoBox').innerHTML = `<div class="photo-placeholder">Falha ao renderizar o arquivo:<br><small>${esc(photo.filename)}</small></div>`;
+        };
+      }
+
+      $('btnOpenZoom').onclick = () => openZoomModal(c, photo);
+      $('btnPinCompare').onclick = () => {
+        if (state.compareIdA && state.compareIdA !== c.id) {
+          openCompareModal(state.compareIdA, c.id);
+        } else {
+          state.compareIdA = c.id;
+          updateCompareBanner();
+          showToast(`${keyLabel(c)} fixada como Chave A! Agora escolha outra chave para comparar.`);
+        }
+      };
+
+      $('btnToggleFav').onclick = () => {
+        if (state.favorites[c.id]) delete state.favorites[c.id];
+        else state.favorites[c.id] = true;
+        saveJson(STORAGE_KEYS.favs, state.favorites);
+        renderList();
+        renderDetail();
+      };
+
+      $('btnMarcaChip').onclick = () => {
+        if (getMarca(c)) setMarcaFilter(state.marcaFilter === getMarca(c) ? '' : getMarca(c));
+        else if (state.adminMode && $('fMarcaEdit')) $('fMarcaEdit').focus();
+      };
+      const fMarca = $('fMarcaEdit');
+      if (fMarca) fMarca.onkeydown = (e) => { if (e.key === 'Enter') $('btnSaveConversions').click(); };
+
+      $('btnQuickCopy').onclick = () => registerQuickCopy(c.id);
+      $('btnToggleRestockDetail').onclick = () => toggleRestockItem(c.id);
+
+      const saveNote = () => {
+        const val = $('inputBenchNote').value.trim();
+        if (val) state.benchNotes[c.id] = val;
+        else delete state.benchNotes[c.id];
+        saveJson(STORAGE_KEYS.notes, state.benchNotes);
+        renderList();
+        showToast(val ? 'Nota de bancada salva!' : 'Nota removida.');
+      };
+      $('btnSaveBenchNote').onclick = saveNote;
+      $('inputBenchNote').onkeydown = (e) => { if (e.key === 'Enter') saveNote(); };
+
+      if (!state.adminMode) {
+        pane.querySelectorAll('[data-copy-val]').forEach((box) => {
+          box.onclick = () => {
+            const val = box.getAttribute('data-copy-val');
+            const mk = box.getAttribute('data-copy-maker');
+            if (val) copyText(val, `Código ${mk} copiado: ${val}`);
+          };
+        });
+      }
+
+      $('btnCopyAllCodes').onclick = () => {
+        const parts = MAKERS.map((m) => {
+          const v = getMakerValue(c, m.key);
+          return v ? `${m.label}: ${v}` : null;
+        }).filter(Boolean);
+        const text = `${c.nome || 'Chave'}${getMarca(c) ? ` [${getMarca(c)}]` : ''} (${c.categoria || 'Geral'}) — ${parts.join(' | ')}`;
+        copyText(text, 'Todas as conversões copiadas!');
+      };
+
+      const btnPh = $('btnPlaceholderReload');
+      if (btnPh) btnPh.onclick = () => runReloadFotos();
+
+      $('btnCopyPhotoName').onclick = () => copyText(recommendedName, `Nome copiado: ${recommendedName}`);
+
+      const btnStudio = $('btnOpenPhotoStudio');
+      if (btnStudio) {
+        btnStudio.onclick = () => openPhotoStudio({
+          mode: 'existing',
+          keyId: c.id,
+          label: `${keyLabel(c)} — ${c.nome || 'Sem nome'}`,
+          existingPhotoUrl: photo ? photo.url : ''
+        });
+      }
+
+      const btnSetPhoto = $('btnSetKeyPhoto');
+      if (btnSetPhoto) {
+        btnSetPhoto.onclick = async () => {
+          const res = await window.api.setKeyPhoto(c.id);
+          if (res.ok) {
+            state.chaves = res.chaves;
+            state.photosMap = res.photosMap;
+            state.fotosDir = res.fotosDir;
+            state.photoReport = res.photoReport;
+            updatePhotoDiagnostics();
+            renderList();
+            renderDetail();
+            showToast(`Foto salva sem conflito como "${res.savedFilename}" na pasta fotos!`);
+          } else if (!res.canceled) {
+            showToast(res.error || 'Erro ao salvar foto.', 'error');
+          }
+        };
+      }
+
+      const saveStock = async (newVal) => {
+        const val = Math.max(0, parseInt(newVal, 10) || 0);
+        const res = await window.api.updateStock(c.id, val);
+        if (res.ok) {
+          state.chaves[c.id].estoque = res.estoque;
+          $('inputStock').value = res.estoque;
+          if (state.prefs.autoRestock && res.estoque <= state.prefs.lowThreshold) {
+            if (ensureInRestock(c.id)) {
+              showToast(`Estoque baixo (${res.estoque} un) — ${keyLabel(c)} incluída no Pedido!`, 'warn');
+            }
+          }
+          renderList();
+          renderDetail();
+        }
+      };
+      $('btnStockMinus').onclick = () => saveStock((state.chaves[c.id].estoque || 0) - 1);
+      $('btnStockPlus').onclick = () => saveStock((state.chaves[c.id].estoque || 0) + 1);
+      $('inputStock').onchange = (e) => saveStock(e.target.value);
+
+      const btnSave = $('btnSaveConversions');
+      if (btnSave) {
+        btnSave.onclick = async () => {
+          const updated = {
+            ...state.chaves[c.id],
+            nome: $('fNomeEdit').value,
+            marca: $('fMarcaEdit') ? $('fMarcaEdit').value.trim() : getMarca(c),
+            gold: $('fGold') ? $('fGold').value : c.gold,
+            jas: $('fJas') ? $('fJas').value : c.jas,
+            dovale: $('fDovale') ? $('fDovale').value : c.dovale,
+            jma: $('fJma') ? $('fJma').value : c.jma,
+            silca: $('fSilca') ? $('fSilca').value : c.silca
+          };
+          const res = await window.api.saveKey(updated);
+          if (res.ok) {
+            state.chaves = res.chaves;
+            if (res.photosMap) state.photosMap = res.photosMap;
+            refreshMarcaUI();
+            renderList();
+            renderDetail();
+            const activePhoto = state.photosMap[c.id] ? state.photosMap[c.id].filename : res.recommendedPhotoName;
+            showToast(`Alterações salvas! Foto vinculada/recomendada: ${activePhoto}`);
+          } else {
+            showToast(res.error || 'Erro ao salvar.', 'error');
+          }
+        };
+      }
+
+      const btnDel = $('btnDeleteKey');
+      if (btnDel) {
+        btnDel.onclick = async () => {
+          if (!confirm(`Deseja realmente excluir a chave ${keyLabel(c)} (${c.categoria})?`)) return;
+          const res = await window.api.deleteKey(c.id);
+          if (res.ok) {
+            state.chaves = res.chaves;
+            delete state.restockMap[c.id];
+            saveRestock();
+            const { filtered } = getFilteredList();
+            state.selectedId = (filtered[0] && filtered[0].id) || Object.keys(state.chaves)[0] || null;
+            renderList();
+            renderDetail();
+            showToast('Chave excluída.');
+          }
+        };
+      }
+
+      const btnAddSub = $('btnAddSub');
+      if (btnAddSub) {
+        btnAddSub.onclick = async () => {
+          const rawId = normalizeCodeJS($('subCodeInput').value);
+          const nota = $('subNoteInput').value.trim();
+          if (!rawId) return showToast('Informe o código Land da substituta.', 'error');
+
+          const curSubs = Array.isArray(state.chaves[c.id].substituicoes) ? [...state.chaves[c.id].substituicoes] : [];
+          if (curSubs.some((s) => s.id === rawId)) return showToast('Essa substituição já está na lista.', 'error');
+
+          curSubs.push({ id: rawId, nota });
+          const res = await window.api.saveKey({ ...state.chaves[c.id], substituicoes: curSubs });
+          if (res.ok) {
+            state.chaves = res.chaves;
+            renderDetail();
+            showToast('Substituição adicionada!');
+          }
+        };
+      }
+
+      pane.querySelectorAll('.sub-item').forEach((el) => {
+        el.onclick = (ev) => {
+          const delIdx = ev.target.getAttribute('data-del-sub');
+          if (delIdx !== null) {
+            ev.stopPropagation();
+            const curSubs = [...(state.chaves[c.id].substituicoes || [])];
+            curSubs.splice(parseInt(delIdx, 10), 1);
+            window.api.saveKey({ ...state.chaves[c.id], substituicoes: curSubs }).then((res) => {
+              if (res.ok) {
+                state.chaves = res.chaves;
+                renderDetail();
+                showToast('Substituição removida.');
+              }
+            });
+            return;
+          }
+          const jumpId = el.getAttribute('data-jump');
+          if (state.chaves[jumpId]) {
+            state.selectedId = jumpId;
+            renderList();
+            renderDetail();
+          } else {
+            showToast(`Chave ${jumpId} não encontrada no banco.`, 'error');
+          }
+        };
+      });
+    }
+
+    function updateNewKeyPreview() {
+      const landNorm = normalizeCodeJS($('nkLand').value);
+      const cat = $('nkCat').value;
+      const warnEl = $('nkConflictWarn');
+      const hintEl = $('nkPhotoHint');
+      const isGoldOnly = cat === 'Gold (sem Land)';
+      $('nkLandLabel').textContent = isGoldOnly ? 'Código Gold' : 'Código Land';
+
+      if (isGoldOnly && landNorm) {
+        const targetIdG = `GOLD-${landNorm}`;
+        const qc = normalizeCodeCompare(landNorm);
+        const jaTem = Object.values(state.chaves).filter((k) => codeRank(k.gold, normalizeSearch(landNorm), qc) === 1);
+        if (state.chaves[targetIdG] || jaTem.length) {
+          const quem = state.chaves[targetIdG] ? [state.chaves[targetIdG]] : jaTem;
+          warnEl.innerHTML = `⚠️ <strong>Já existe:</strong> o Gold <b>${esc(landNorm)}</b> já está em ${quem.slice(0, 3).map((k) => `<b>${esc(keyLabel(k))}</b> (${esc(k.nome || '')})`).join(', ')}. Não cadastre de novo — abra essa chave.`;
+          warnEl.classList.add('show');
+        } else {
+          warnEl.classList.remove('show');
+        }
+        hintEl.innerHTML = `📁 <strong>ID interno:</strong> <code>${esc(targetIdG)}</code><br>🖼️ <strong>Como salvar a foto na pasta fotos:</strong> <code>${esc(getRecommendedPhotoName(targetIdG))}</code> (ou use o Estúdio 2 Fotos abaixo).`;
+        return;
+      }
+
+      if (!landNorm) {
+        warnEl.classList.remove('show');
+        hintEl.innerHTML = 'Digite o código Land para ver o nome exato sem conflito para salvar a foto na pasta <b>fotos</b>.';
+        return;
+      }
+
+      const targetId = (cat === 'Tetra Zamac' && /^\d+$/.test(landNorm)) ? `TZ-${landNorm}` : landNorm;
+      const recPhoto = getRecommendedPhotoName(targetId);
+
+      if (state.chaves[targetId]) {
+        warnEl.innerHTML = `⚠️ <strong>Conflito detectado:</strong> já existe a chave <b>${esc(targetId)}</b> (${esc(state.chaves[targetId].nome)}) cadastrada. Se for uma Tetra Zamac com o mesmo número de uma chave comum, selecione a categoria <b>Tetra Zamac</b> acima.`;
+        warnEl.classList.add('show');
+      } else {
+        warnEl.classList.remove('show');
+      }
+
+      hintEl.innerHTML = `📁 <strong>ID interno:</strong> <code>${esc(targetId)}</code><br>🖼️ <strong>Como salvar a foto na pasta fotos:</strong> <code>${esc(recPhoto)}</code> (ou use o Estúdio 2 Fotos abaixo).`;
+    }
+
+    function applyPhotoResult(res, prefixMsg = '') {
+      state.photosMap = res.photosMap || {};
+      state.fotosDir = res.fotosDir || state.fotosDir;
+      state.photoReport = res.photoReport || null;
+      if (res.chaves) state.chaves = res.chaves;
+      if (!state.selectedId || !state.chaves[state.selectedId]) {
+        state.selectedId = Object.keys(state.chaves)[0] || null;
+      }
+      updatePhotoDiagnostics();
+      updateRestockBadge();
+      renderList();
+      renderDetail();
+
+      const r = res.photoReport;
+      if (r && r.matchedCount > 0) {
+        showToast(`${prefixMsg}${r.matchedCount} fotos vinculadas com sucesso!`);
+      } else if (r && r.archivesFound && r.archivesFound.length > 0) {
+        showToast(`Encontrei arquivo compactado (${r.archivesFound[0]}). Extraia as fotos antes!`, 'warn');
+      } else if (r && r.totalImagesFound > 0) {
+        showToast(`Encontrei ${r.totalImagesFound} imagens, mas o padrão do nome não foi reconhecido.`, 'warn');
+      } else {
+        showToast(`Nenhuma foto encontrada em: ${state.fotosDir}`, 'warn');
+      }
+    }
+
+    async function runReloadFotos() {
+      const res = await window.api.reloadFotos();
+      if (res.ok) applyPhotoResult(res, 'Pasta relida: ');
+      else showToast(res.error || 'Erro ao recarregar fotos.', 'error');
+    }
+
+    async function runSelectFotosDir() {
+      const res = await window.api.selectFotosDir();
+      if (res.ok) applyPhotoResult(res, 'Pasta selecionada: ');
+    }
+
+    async function runImportPhotoFiles() {
+      const res = await window.api.importPhotoFiles();
+      if (res.ok) applyPhotoResult(res, `${res.copiadas} arquivos copiados • `);
+      else if (!res.canceled) showToast(res.error || 'Erro ao importar fotos.', 'error');
+    }
+
+    function handleSearchUpdate(autoSelectTop) {
+      const rawQuery = $('searchInput').value;
+      $('btnClearSearch').classList.toggle('show', rawQuery.length > 0);
+      state.displayLimit = 250;
+
+      const { filtered } = getFilteredList();
+      if (autoSelectTop && filtered.length > 0) {
+        const query = normalizeSearch(rawQuery);
+        if (query) {
+          state.selectedId = filtered[0].id;
+        } else if (!filtered.some((item) => item.id === state.selectedId)) {
+          state.selectedId = filtered[0].id;
+        }
+        renderList();
+        renderDetail();
+        return;
+      }
+
+      renderList();
+    }
+
+    // ================= EVENTOS GERAIS =================
+    $('makerBar').onclick = (e) => {
+      const btn = e.target.closest('.maker-btn');
+      if (!btn) return;
+      state.sourceMaker = btn.getAttribute('data-maker') || 'all';
+      state.displayLimit = 250;
+      updateMakerUI();
+
+      const { filtered } = getFilteredList();
+      if (filtered.length > 0) {
+        const hasCurrent = filtered.some((item) => item.id === state.selectedId);
+        if (!hasCurrent || $('searchInput').value.trim()) {
+          state.selectedId = filtered[0].id;
+        }
+      }
+
+      renderList();
+      renderDetail();
+      $('searchInput').focus();
+      $('searchInput').select();
+    };
+
+    $('keyList').onclick = (e) => {
+      const cartBtn = e.target.closest('[data-quick-restock]');
+      if (cartBtn) {
+        e.stopPropagation();
+        toggleRestockItem(cartBtn.getAttribute('data-quick-restock'));
+        return;
+      }
+      const item = e.target.closest('.key-item');
+      if (!item) return;
+      state.selectedId = item.getAttribute('data-id');
+      renderList();
+      renderDetail();
+    };
+
+    $('searchInput').oninput = () => handleSearchUpdate(true);
+
+    $('btnClearSearch').onclick = () => {
+      $('searchInput').value = '';
+      $('btnClearSearch').classList.remove('show');
+      handleSearchUpdate(false);
+      $('searchInput').focus();
+    };
+
+    $('searchInput').onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const { filtered } = getFilteredList();
+        if (filtered.length > 0) {
+          state.selectedId = filtered[0].id;
+          renderList();
+          renderDetail();
+        }
+      } else if (e.key === 'Escape') {
+        $('searchInput').value = '';
+        $('btnClearSearch').classList.remove('show');
+        handleSearchUpdate(false);
+      }
+    };
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.filter = btn.getAttribute('data-filter');
+        state.displayLimit = 250;
+        renderList();
+      };
+    });
+
+    // Eventos Marcas
+    $('selectMarca').onchange = (e) => setMarcaFilter(e.target.value);
+    $('btnMarcasOpen').onclick = () => {
+      $('marcasBusca').value = '';
+      renderMarcasModal();
+      $('modalMarcas').classList.add('open');
+      setTimeout(() => $('marcasBusca').focus(), 50);
+    };
+    $('marcasBusca').oninput = renderMarcasModal;
+    $('btnCloseMarcas').onclick = () => $('modalMarcas').classList.remove('open');
+
+    // Eventos Modal Reposição
+    $('btnRestockOpen').onclick = () => {
+      renderRestockModal();
+      $('modalRestock').classList.add('open');
+    };
+    $('btnCloseRestock').onclick = () => $('modalRestock').classList.remove('open');
+    $('btnPullZero').onclick = () => pullByStockLimit(0);
+    $('btnPullLow').onclick = () => pullByStockLimit(state.prefs.lowThreshold);
+    $('inputLowThreshold').onchange = (e) => {
+      state.prefs.lowThreshold = Math.max(0, parseInt(e.target.value, 10) || 0);
+      savePrefs();
+      renderList();
+      renderRestockModal();
+    };
+    $('inputDefaultOrderQty').onchange = (e) => {
+      state.prefs.defaultOrderQty = Math.max(1, parseInt(e.target.value, 10) || 10);
+      savePrefs();
+    };
+    $('selectOrderMaker').onchange = (e) => {
+      state.prefs.orderMaker = e.target.value;
+      savePrefs();
+      renderRestockModal();
+    };
+    $('chkAutoRestock').onchange = (e) => {
+      state.prefs.autoRestock = e.target.checked;
+      savePrefs();
+    };
+    $('btnApplyDefaultQty').onclick = () => {
+      const qty = Math.max(1, parseInt(state.prefs.defaultOrderQty, 10) || 10);
+      getValidRestockIds().forEach((id) => { state.restockMap[id].qty = qty; });
+      saveRestock();
+      renderRestockModal();
+      showToast(`Quantidade padrão (${qty} un) aplicada a todos os itens.`);
+    };
+    $('btnClearRestock').onclick = () => {
+      if (getValidRestockIds().length === 0) return;
+      if (!confirm('Limpar toda a lista de reposição?')) return;
+      state.restockMap = {};
+      saveRestock();
+      renderRestockModal();
+      renderList();
+      renderDetail();
+      showToast('Lista de reposição limpa.');
+    };
+    $('btnCopyRestockWhats').onclick = () => {
+      const txt = buildRestockWhatsAppText();
+      if (!txt) return showToast('A lista de reposição está vazia.', 'warn');
+      copyText(txt, 'Pedido copiado! Só colar no WhatsApp do fornecedor.');
+    };
+    $('btnExportRestockCsv').onclick = exportRestockCsv;
+    $('btnPrintRestock').onclick = printRestockList;
+    $('btnReceiveRestock').onclick = receiveRestockOrder;
+
+    // Eventos Lupa / Zoom
+    $('btnZoomIn').onclick = () => { zoomState.scale = Math.min(5, zoomState.scale + 0.35); applyZoomTransform(); };
+    $('btnZoomOut').onclick = () => { zoomState.scale = Math.max(0.5, zoomState.scale - 0.35); applyZoomTransform(); };
+    $('btnZoomRotate').onclick = () => { zoomState.rot = (zoomState.rot + 90) % 360; applyZoomTransform(); };
+    $('btnZoomMirror').onclick = () => { zoomState.mirror = !zoomState.mirror; applyZoomTransform(); };
+    $('btnZoomContrast').onclick = () => { zoomState.contrast = !zoomState.contrast; applyZoomTransform(); };
+    $('btnZoomReset').onclick = () => { zoomState.scale = 1.4; zoomState.rot = 0; zoomState.mirror = false; zoomState.contrast = false; zoomState.x = 0; zoomState.y = 0; applyZoomTransform(); };
+    $('btnCloseZoom').onclick = () => $('modalZoom').classList.remove('open');
+
+    $('zoomStage').onwheel = (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      zoomState.scale = Math.min(5, Math.max(0.5, zoomState.scale + delta));
+      applyZoomTransform();
+    };
+    $('zoomStage').onmousedown = (e) => {
+      zoomState.dragging = true;
+      zoomState.sx = e.clientX - zoomState.x;
+      zoomState.sy = e.clientY - zoomState.y;
+      $('zoomStage').classList.add('dragging');
+    };
+    window.addEventListener('mousemove', (e) => {
+      if (!zoomState.dragging) return;
+      zoomState.x = e.clientX - zoomState.sx;
+      zoomState.y = e.clientY - zoomState.sy;
+      applyZoomTransform();
+    });
+    window.addEventListener('mouseup', () => {
+      zoomState.dragging = false;
+      $('zoomStage').classList.remove('dragging');
+    });
+
+    // Eventos Comparador
+    $('btnCompareNow').onclick = () => {
+      if (state.compareIdA && state.selectedId) openCompareModal(state.compareIdA, state.selectedId);
+    };
+    $('btnCompareCancel').onclick = () => {
+      state.compareIdA = null;
+      updateCompareBanner();
+      renderDetail();
+    };
+    $('btnCloseCompare').onclick = () => $('modalCompare').classList.remove('open');
+
+    // Eventos Giro
+    $('btnSalesStats').onclick = () => {
+      renderSalesModal();
+      $('modalSales').classList.add('open');
+    };
+    $('btnCloseSales').onclick = () => $('modalSales').classList.remove('open');
+    $('btnUndoLastSale').onclick = async () => {
+      const last = state.salesLog[0];
+      if (!last) return showToast('Nenhuma baixa para desfazer.', 'warn');
+      state.salesLog.shift();
+      saveJson(STORAGE_KEYS.sales, state.salesLog);
+      if (state.chaves[last.id] && last.hadStock) {
+        const res = await window.api.updateStock(last.id, (state.chaves[last.id].estoque || 0) + 1);
+        if (res && res.ok) state.chaves[last.id].estoque = res.estoque;
+      }
+      renderSalesModal();
+      renderList();
+      renderDetail();
+      showToast(`Baixa da ${last.label || 'Land ' + last.land} desfeita!`);
+    };
+    $('btnClearSalesLog').onclick = () => {
+      if (!confirm('Zerar todo o histórico de cópias feitas (não altera o estoque)?')) return;
+      state.salesLog = [];
+      saveJson(STORAGE_KEYS.sales, state.salesLog);
+      renderSalesModal();
+      showToast('Histórico de giro zerado.');
+    };
+
+    // Eventos Atalhos
+    $('btnShortcutsHelp').onclick = () => $('modalShortcuts').classList.add('open');
+    $('btnCloseShortcuts').onclick = () => $('modalShortcuts').classList.remove('open');
+
+    // Atalhos globais de teclado
+    window.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+      const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+
+      if (e.key === 'Escape' && openModals.length > 0) {
+        if ($('modalPhotoStudio').classList.contains('open')) {
+          closePhotoStudio();
+          return;
+        }
+        openModals.forEach((m) => m.classList.remove('open'));
+        return;
+      }
+
+      if ((e.ctrlKey && e.key.toLowerCase() === 'k') || (e.key === '/' && !isTyping && openModals.length === 0)) {
+        e.preventDefault();
+        $('searchInput').focus();
+        $('searchInput').select();
+        return;
+      }
+
+      if (e.key === 'F8') {
+        e.preventDefault();
+        renderRestockModal();
+        $('modalRestock').classList.toggle('open');
+        return;
+      }
+
+      if (openModals.length > 0) return;
+
+      if (e.key === 'F2' && state.selectedId) {
+        e.preventDefault();
+        registerQuickCopy(state.selectedId);
+        return;
+      }
+
+      if (e.key === 'F4' && state.selectedId) {
+        e.preventDefault();
+        toggleRestockItem(state.selectedId);
+        return;
+      }
+
+      if (e.altKey && e.key >= '1' && e.key <= '7') {
+        e.preventDefault();
+        const order = ['all', 'land', 'gold', 'jas', 'dovale', 'jma', 'silca'];
+        state.sourceMaker = order[parseInt(e.key, 10) - 1] || 'all';
+        updateMakerUI();
+        renderList();
+        renderDetail();
+        $('searchInput').focus();
+        return;
+      }
+
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (!isTyping || document.activeElement === $('searchInput'))) {
+        const { filtered } = getFilteredList();
+        if (filtered.length === 0) return;
+        e.preventDefault();
+        const idx = filtered.findIndex((x) => x.id === state.selectedId);
+        const nextIdx = e.key === 'ArrowDown'
+          ? Math.min(filtered.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+        if (filtered[nextIdx]) {
+          state.selectedId = filtered[nextIdx].id;
+          renderList();
+          renderDetail();
+          const activeEl = $('keyList').querySelector('.key-item.active');
+          if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    });
+
+    // Admin, Nova Chave, Import/Export
+    $('btnAdminToggle').onclick = () => {
+      if (state.adminMode) {
+        setAdminMode(false);
+        showToast('Modo Chaveiro ativado (somente consulta e estoque).');
+      } else if (Object.keys(state.chaves).length === 0) {
+        setAdminMode(true);
+        showToast('Modo Admin liberado para importação inicial!');
+      } else {
+        $('inputAdminPass').value = '';
+        $('modalPass').classList.add('open');
+        setTimeout(() => $('inputAdminPass').focus(), 50);
+      }
+    };
+
+    $('btnCancelPass').onclick = () => $('modalPass').classList.remove('open');
+    const confirmPass = () => {
+      if ($('inputAdminPass').value === ADMIN_PASSWORD) {
+        $('modalPass').classList.remove('open');
+        setAdminMode(true);
+        showToast('Modo Admin liberado!');
+      } else {
+        showToast('Senha incorreta.', 'error');
+      }
+    };
+    $('btnConfirmPass').onclick = confirmPass;
+    $('inputAdminPass').onkeydown = (e) => { if (e.key === 'Enter') confirmPass(); };
+
+    $('btnNewKey').onclick = () => {
+      $('nkLand').value = '';
+      $('nkNome').value = '';
+      $('nkMarca').value = '';
+      $('nkCat').value = 'Geral';
+      state.newKeyPhotoPath = '';
+      state.newKeyPhotoDataUrl = '';
+      $('nkPhotoChosen').textContent = 'Nenhuma foto selecionada';
+      $('nkStudioThumb').classList.remove('show');
+      $('nkStudioThumbImg').src = '';
+      updateNewKeyPreview();
+      $('modalNewKey').classList.add('open');
+      setTimeout(() => $('nkLand').focus(), 50);
+    };
+    $('nkLand').oninput = updateNewKeyPreview;
+    $('nkCat').onchange = updateNewKeyPreview;
+
+    $('btnNkOpenStudio').onclick = () => {
+      const cod = $('nkLand').value.trim();
+      const nome = $('nkNome').value.trim();
+      const label = cod ? `Nova Chave ${cod}${nome ? ' — ' + nome : ''}` : 'Nova Chave';
+      openPhotoStudio({ mode: 'newkey', keyId: null, label, existingPhotoUrl: '' });
+    };
+
+    $('btnNkPickPhoto').onclick = async () => {
+      const res = await window.api.pickPhotoPath();
+      if (res.ok) {
+        state.newKeyPhotoPath = res.filePath;
+        state.newKeyPhotoDataUrl = '';
+        $('nkStudioThumb').classList.remove('show');
+        $('nkPhotoChosen').textContent = `Selecionada: ${res.fileName}`;
+      }
+    };
+
+    $('btnCancelNewKey').onclick = () => $('modalNewKey').classList.remove('open');
+    $('btnConfirmNewKey').onclick = async () => {
+      const codigo = $('nkLand').value.trim();
+      const nome = $('nkNome').value.trim();
+      const categoria = $('nkCat').value;
+      const isGoldOnly = categoria === 'Gold (sem Land)';
+      if (!codigo) return showToast(isGoldOnly ? 'Informe o código Gold.' : 'Informe o código Land.', 'error');
+      if (isGoldOnly && $('nkConflictWarn').classList.contains('show')) {
+        return showToast('Esse código Gold já existe no banco. Abra a chave existente em vez de cadastrar outra.', 'error');
+      }
+
+      const res = await window.api.saveKey({
+        land: isGoldOnly ? '' : codigo,
+        gold: isGoldOnly ? codigo : '',
+        id: isGoldOnly ? `GOLD-${normalizeCodeJS(codigo)}` : undefined,
+        nome: nome || (isGoldOnly ? `Gold ${codigo} (sem Land)` : ''),
+        marca: $('nkMarca').value.trim(),
+        categoria,
+        isNew: true,
+        photoSourcePath: state.newKeyPhotoPath || '',
+        photoDataUrl: state.newKeyPhotoDataUrl || ''
+      });
+      if (res.ok) {
+        state.chaves = res.chaves;
+        if (res.photosMap) state.photosMap = res.photosMap;
+        if (res.photoReport) state.photoReport = res.photoReport;
+        state.selectedId = res.key.id;
+        $('modalNewKey').classList.remove('open');
+        updatePhotoDiagnostics();
+        renderList();
+        renderDetail();
+        const fotoMsg = res.savedPhotoFilename
+          ? `Foto salva como ${res.savedPhotoFilename}`
+          : `Para foto manual, salve como ${res.recommendedPhotoName}`;
+        showToast(`Chave ${keyLabel(res.key)} cadastrada! ${fotoMsg}`);
+      } else {
+        showToast(res.error || 'Erro ao cadastrar.', 'error');
+      }
+    };
+
+    // Menu de ferramentas do admin
+    $('btnAdminMenu').onclick = (e) => { e.stopPropagation(); $('adminMenu').classList.toggle('open'); };
+    $('adminMenuPanel').addEventListener('click', () => $('adminMenu').classList.remove('open'));
+    document.addEventListener('click', (e) => { if (!e.target.closest('#adminMenu')) $('adminMenu').classList.remove('open'); });
+
+    $('btnReloadFotos').onclick = runReloadFotos;
+    $('btnSelectFotos').onclick = runSelectFotosDir;
+    $('btnImportPhotoFiles').onclick = runImportPhotoFiles;
+    $('btnAlertPickDir').onclick = runSelectFotosDir;
+    $('btnAlertPickFiles').onclick = runImportPhotoFiles;
+
+    $('btnImportExcel').onclick = async () => {
+      const res = await window.api.importSpreadsheet();
+      if (res.ok) {
+        state.chaves = res.chaves;
+        if (res.photosMap) state.photosMap = res.photosMap;
+        if (res.fotosDir) state.fotosDir = res.fotosDir;
+        if (res.photoReport) state.photoReport = res.photoReport;
+        if (!state.selectedId || !state.chaves[state.selectedId]) {
+          state.selectedId = Object.keys(state.chaves)[0] || null;
+        }
+        updatePhotoDiagnostics();
+        updateRestockBadge();
+        renderList();
+        renderDetail();
+        const extra = res.mesclados ? ` | ${res.mesclados} códigos fundidos` : '';
+        const subs = res.substAdd ? ` | ${res.substAdd} substitutas` : '';
+        const ign = res.ignorados ? ` | ${res.ignorados} linhas ATUALIZAR sem chave no banco (ex.: ${(res.naoEncontrados || []).slice(0, 5).join(', ')})` : '';
+        showToast(`Total no banco: ${res.total} chaves (${res.importados} novas, ${res.atualizados} atualizadas${extra}${subs})${ign}`, res.ignorados ? 'warn' : 'ok');
+      } else if (!res.canceled) {
+        showToast(res.error || 'Erro ao importar planilha', 'error');
+      }
+    };
+
+    $('btnExportExcel').onclick = async () => {
+      const res = await window.api.exportExcel();
+      if (res.ok) showToast(`Planilha exportada com ${res.count} modelos!`);
+      else if (!res.canceled) showToast(res.error || 'Erro ao exportar', 'error');
+    };
+
+    $('btnBackupJson').onclick = async () => {
+      const res = await window.api.backupJson();
+      if (res.ok) showToast('Backup salvo com sucesso!');
+    };
+
+    $('btnRestoreJson').onclick = async () => {
+      const res = await window.api.restoreJson();
+      if (res.ok) {
+        state.chaves = res.chaves;
+        if (res.photosMap) state.photosMap = res.photosMap;
+        if (res.fotosDir) state.fotosDir = res.fotosDir;
+        if (res.photoReport) state.photoReport = res.photoReport;
+        state.selectedId = Object.keys(state.chaves)[0] || null;
+        updatePhotoDiagnostics();
+        updateRestockBadge();
+        renderList();
+        renderDetail();
+        showToast('Backup restaurado com sucesso!');
+      } else if (!res.canceled) {
+        showToast(res.error || 'Erro ao restaurar', 'error');
+      }
+    };
+
+    $('btnClearDb').onclick = async () => {
+      if (!confirm('Atenção: isso vai apagar todas as chaves e estoques cadastrados no banco local. Continuar?')) return;
+      const res = await window.api.clearDatabase();
+      if (res.ok) {
+        state.chaves = {};
+        state.selectedId = null;
+        updateRestockBadge();
+        renderList();
+        renderDetail();
+        showToast('Banco zerado. Pronto para nova importação!');
+      }
+    };
+
+    // ================= INTERFACE EXTERNA =================
+    const hasApi = (fn) => Boolean(window.api && typeof window.api[fn] === 'function');
+
+    async function refreshAppInfo() {
+      if (!hasApi('getAppInfo')) return null;
+      try {
+        const info = await window.api.getAppInfo();
+        const badge = $('appVersionBadge');
+        badge.style.display = '';
+        badge.textContent = `v${info.version}${info.isExternalIndex ? ' • tela externa' : ''}`;
+        badge.classList.toggle('external', Boolean(info.isExternalIndex));
+        badge.title = `Interface: ${info.indexOrigem}\n${info.indexPath}`;
+        return info;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function openInterfaceModal() {
+      $('modalInterface').classList.add('open');
+      const info = await refreshAppInfo();
+      if (!info) {
+        $('uiInfoBox').innerHTML = 'Este executável é de uma versão antiga e não suporta atualizar a interface. Gere o executável novo uma vez (<code>npm run build</code>).';
+        return;
+      }
+      $('uiInfoBox').innerHTML = `
+        <div class="ui-info-row"><b>Interface em uso</b><span>${esc(info.indexOrigem)}</span><code>${esc(info.indexPath)}</code></div>
+        <div class="ui-info-row"><b>Versão do executável</b><span>v${esc(info.version)} ${info.isPortable ? '(portátil)' : info.isPackaged ? '(instalado)' : '(desenvolvimento)'}</span></div>
+        <div class="ui-info-row"><b>Pasta do programa</b><code>${esc(info.baseDir)}</code></div>
+        <div class="ui-info-row"><b>Banco de dados</b><code>${esc(info.dataDir)}</code></div>`;
+    }
+
+    if (!hasApi('updateInterface')) $('btnInterface').style.display = 'none';
+
+    $('btnInterface').onclick = openInterfaceModal;
+    $('btnUiClose').onclick = () => $('modalInterface').classList.remove('open');
+
+    $('btnUiUpdate').onclick = async () => {
+      if (!hasApi('updateInterface')) return;
+      const res = await window.api.updateInterface();
+      if (res.ok) {
+        showToast(`Interface atualizada! Recarregando... (${res.savedPath})`);
+      } else if (!res.canceled) {
+        showToast(res.error || 'Erro ao atualizar interface.', 'error');
+      }
+    };
+
+    $('btnUiReset').onclick = async () => {
+      if (!hasApi('resetInterface')) return;
+      if (!confirm('Remover o index.html externo e voltar para a interface embutida no executável? (Fica um backup.)')) return;
+      const res = await window.api.resetInterface();
+      if (res.ok) showToast('Voltando para a interface original...');
+      else showToast(res.error || 'Erro ao restaurar interface.', 'error');
+    };
+
+    $('btnUiOpenFolder').onclick = () => hasApi('openAppFolder') && window.api.openAppFolder('base');
+    $('btnUiOpenBackups').onclick = () => hasApi('openAppFolder') && window.api.openAppFolder('backups');
+
+    // ================= GERADOR DE QR CODE 100% OFFLINE (ISO/IEC 18004, ECC-L, V1-V4) =================
+    const OfflineQR = (() => {
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+
+      function rsGenPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const factor = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], factor);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const res = new Uint8Array(data.length + ecLen);
+        res.set(data, 0);
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      // Single-block ECC-L versions (covers up to 78 UTF-8 bytes cleanly)
+      const SPECS = [
+        { v: 1, size: 21, dataCW: 19, ecCW: 7,  align: [] },
+        { v: 2, size: 25, dataCW: 34, ecCW: 10, align: [6, 18] },
+        { v: 3, size: 29, dataCW: 55, ecCW: 15, align: [6, 22] },
+        { v: 4, size: 33, dataCW: 80, ecCW: 20, align: [6, 26] }
+      ];
+
+      function formatBits(mask) {
+        const ecBits = 1; // ECC Level L = 01
+        const data = (ecBits << 3) | mask;
+        let rem = data << 10;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function encodeMatrix(text) {
+        const bytes = new TextEncoder().encode(String(text || ''));
+        const spec = SPECS.find((s) => bytes.length + 2 <= s.dataCW);
+        if (!spec) throw new Error('Endereço longo demais para QR Code.');
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4); // Byte mode
+        pushBits(bytes.length, 8);
+        for (const b of bytes) pushBits(b, 8);
+
+        const maxBits = spec.dataCW * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < termLen; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = new Uint8Array(spec.dataCW);
+        for (let i = 0; i < bits.length / 8; i++) {
+          let byteVal = 0;
+          for (let b = 0; b < 8; b++) byteVal = (byteVal << 1) | bits[i * 8 + b];
+          dataCW[i] = byteVal;
+        }
+        const padBytes = [0xec, 0x11];
+        for (let i = bits.length / 8, p = 0; i < spec.dataCW; i++, p++) {
+          dataCW[i] = padBytes[p & 1];
+        }
+
+        const ecCW = rsEncode(dataCW, spec.ecCW);
+        const allCW = new Uint8Array(spec.dataCW + spec.ecCW);
+        allCW.set(dataCW, 0);
+        allCW.set(ecCW, spec.dataCW);
+
+        const N = spec.size;
+        const mat = Array.from({ length: N }, () => new Uint8Array(N));
+        const isFunc = Array.from({ length: N }, () => new Uint8Array(N));
+
+        const setFunc = (r, c, v) => {
+          if (r < 0 || c < 0 || r >= N || c >= N) return;
+          mat[r][c] = v ? 1 : 0;
+          isFunc[r][c] = 1;
+        };
+
+        // Finder patterns + separators
+        const drawFinder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || c < 0 || r >= N || c >= N) continue;
+              const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const dark = inBox && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setFunc(r, c, dark ? 1 : 0);
+            }
+          }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, N - 7);
+        drawFinder(N - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < N - 8; i++) {
+          setFunc(6, i, (i & 1) === 0 ? 1 : 0);
+          setFunc(i, 6, (i & 1) === 0 ? 1 : 0);
+        }
+
+        // Alignment patterns
+        for (const r of spec.align) {
+          for (const c of spec.align) {
+            if (isFunc[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(r + dr, c + dc, dark ? 1 : 0);
+              }
+            }
+          }
+        }
+
+        // Reserve format info areas + dark module
+        for (let i = 0; i <= 8; i++) {
+          if (!isFunc[8][i]) setFunc(8, i, 0);
+          if (!isFunc[i][8]) setFunc(i, 8, 0);
+        }
+        for (let i = N - 8; i < N; i++) {
+          if (!isFunc[8][i]) setFunc(8, i, 0);
+          if (!isFunc[i][8]) setFunc(i, 8, 0);
+        }
+        setFunc(4 * spec.v + 9, 8, 1);
+
+        // Place data bits (mask 0: (r + c) % 2 === 0)
+        const maskId = 0;
+        let bitIdx = 0;
+        const totalBits = allCW.length * 8;
+        let dir = -1;
+        for (let col = N - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < N; step++) {
+            const r = dir === -1 ? (N - 1 - step) : step;
+            for (let dx = 0; dx < 2; dx++) {
+              const c = col - dx;
+              if (isFunc[r][c]) continue;
+              let bit = 0;
+              if (bitIdx < totalBits) {
+                bit = (allCW[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              if (((r + c) & 1) === 0) bit ^= 1;
+              mat[r][c] = bit;
+            }
+          }
+          dir = -dir;
+        }
+
+        // Write format bits
+        const fmt = formatBits(maskId);
+        const topLeftCoords = [
+          [8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],
+          [7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]
+        ];
+        const otherCoords = [
+          [N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],
+          [8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]
+        ];
+        for (let i = 0; i < 15; i++) {
+          const b = (fmt >> (14 - i)) & 1;
+          mat[topLeftCoords[i][0]][topLeftCoords[i][1]] = b;
+          mat[otherCoords[i][0]][otherCoords[i][1]] = b;
+        }
+        return mat;
+      }
+
+      function toSvg(text) {
+        const mat = encodeMatrix(text);
+        const N = mat.length;
+        const q = 4; // quiet zone
+        const total = N + q * 2;
+        let d = '';
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (mat[r][c]) d += `M${c + q},${r + q}h1v1h-1z`;
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+      }
+
+      return { toSvg };
+    })();
+
+    // ================= ESTÚDIO DE 2 FOTOS & DETECTOR DE FRESAS =================
+    const studioState = {
+      mode: 'existing', // 'existing' | 'newkey'
+      targetKeyId: null,
+      targetLabel: 'Nova Chave',
+      flatImg: null,
+      flatRot: 0,
+      frontImg: null,
+      frontRot: 0,
+      frontZoom: 1.4,
+      frontPanX: 0,
+      frontPanY: 0,
+      frontThresh: 135,
+      frontInvert: false,
+      fresaMode: 'silhouette',
+      layoutMode: 'land-card',
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      camStream: null,
+      camTarget: null,
+      serverInfo: null,
+      unsubMobile: null
+    };
+
+    function stopStudioWebcam() {
+      if (studioState.camStream) {
+        studioState.camStream.getTracks().forEach((t) => t.stop());
+        studioState.camStream = null;
+      }
+      studioState.camTarget = null;
+    }
+
+    function loadImageObj(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Falha ao carregar imagem'));
+        img.src = src;
+      });
+    }
+
+    function renderFlatStage() {
+      const stage = $('studioStageFlat');
+      if (!studioState.flatImg) {
+        stage.innerHTML = '<span style="color:#475569;font-size:12.5px;text-align:center;padding:12px;">Envie pelo celular, escolha um arquivo ou use a webcam.</span>';
+        return;
+      }
+      const c = document.createElement('canvas');
+      const img = studioState.flatImg;
+      const rot = ((studioState.flatRot % 360) + 360) % 360;
+      const swap = rot === 90 || rot === 270;
+      const w = swap ? img.naturalHeight : img.naturalWidth;
+      const h = swap ? img.naturalWidth : img.naturalHeight;
+      const scale = Math.min(460 / w, 200 / h, 1);
+      c.width = Math.max(1, Math.round(w * scale));
+      c.height = Math.max(1, Math.round(h * scale));
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -(img.naturalWidth * scale) / 2, -(img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+      stage.innerHTML = '';
+      stage.appendChild(c);
+    }
+
+    function drawFrontCircleToCanvas(canvas, size) {
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      // Fundo branco dentro do círculo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      if (!studioState.frontImg) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = `600 ${Math.round(size * 0.055)}px Segoe UI, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Foto de Frente', size / 2, size / 2 - 6);
+        ctx.fillText('(Fresas)', size / 2, size / 2 + 14);
+        ctx.restore();
+        return;
+      }
+
+      const img = studioState.frontImg;
+      const rot = ((studioState.frontRot % 360) + 360) % 360;
+      const minDim = Math.min(img.naturalWidth, img.naturalHeight) || 1;
+      const baseScale = (size / minDim) * studioState.frontZoom;
+
+      ctx.save();
+      ctx.translate(size / 2 + studioState.frontPanX * (size / 240), size / 2 + studioState.frontPanY * (size / 240));
+      ctx.rotate((rot * Math.PI) / 180);
+      const dw = img.naturalWidth * baseScale;
+      const dh = img.naturalHeight * baseScale;
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+
+      // Processamento de Fresas (pixel a pixel dentro do círculo)
+      const imgData = ctx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+      const cx = size / 2;
+      const cy = size / 2;
+      const rMax = size / 2 - 2;
+      const rMaxSq = rMax * rMax;
+
+      if (studioState.fresaMode === 'silhouette') {
+        const thresh = studioState.frontThresh;
+        const inv = studioState.frontInvert;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = (y * size + x) * 4;
+            const dx = x - cx, dy = y - cy;
+            if (dx * dx + dy * dy > rMaxSq) continue;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            const isKey = inv ? (lum > thresh) : (lum < thresh);
+            const val = isKey ? 18 : 255;
+            data[idx] = val;
+            data[idx + 1] = val;
+            data[idx + 2] = val;
+            data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } else if (studioState.fresaMode === 'edges') {
+        // Grayscale + Sobel edge detection para realçar canais/fresas no metal brilhante
+        const gray = new Float32Array(size * size);
+        for (let i = 0; i < size * size; i++) {
+          gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+        }
+        const sens = (260 - studioState.frontThresh) / 60; // controla intensidade do traço
+        for (let y = 1; y < size - 1; y++) {
+          for (let x = 1; x < size - 1; x++) {
+            const dx = x - cx, dy = y - cy;
+            if (dx * dx + dy * dy > rMaxSq) continue;
+            const i = y * size + x;
+            const gx =
+              -gray[i - size - 1] + gray[i - size + 1]
+              - 2 * gray[i - 1]   + 2 * gray[i + 1]
+              - gray[i + size - 1] + gray[i + size + 1];
+            const gy =
+              -gray[i - size - 1] - 2 * gray[i - size] - gray[i - size + 1]
+              + gray[i + size - 1] + 2 * gray[i + size] + gray[i + size + 1];
+            const mag = Math.min(255, Math.sqrt(gx * gx + gy * gy) * sens);
+            const base = studioState.frontInvert ? (255 - gray[i]) : gray[i];
+            const contrasted = Math.max(0, Math.min(255, (base - 128) * 1.35 + 145));
+            const out = Math.max(0, Math.round(contrasted - mag * 0.95));
+            const idx = i * 4;
+            data[idx] = out;
+            data[idx + 1] = out;
+            data[idx + 2] = out;
+            data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      } else {
+        // Foto real redonda com leve contraste
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const dx = x - cx, dy = y - cy;
+            if (dx * dx + dy * dy > rMaxSq) continue;
+            const idx = (y * size + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              data[idx + c] = Math.max(0, Math.min(255, Math.round((data[idx + c] - 128) * 1.15 + 128)));
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      ctx.restore();
+
+      // Borda circular técnica (estilo catálogo Land/Gold/JMA)
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(3, Math.round(size * 0.018));
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+    }
+
+    function autoDetectOtsuThreshold() {
+      if (!studioState.frontImg) return;
+      const tmp = document.createElement('canvas');
+      const S = 160;
+      tmp.width = S; tmp.height = S;
+      const ctx = tmp.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, S, S);
+      const img = studioState.frontImg;
+      const rot = ((studioState.frontRot % 360) + 360) % 360;
+      const minDim = Math.min(img.naturalWidth, img.naturalHeight) || 1;
+      const baseScale = (S / minDim) * studioState.frontZoom;
+      ctx.translate(S / 2 + studioState.frontPanX * (S / 240), S / 2 + studioState.frontPanY * (S / 240));
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -(img.naturalWidth * baseScale) / 2, -(img.naturalHeight * baseScale) / 2, img.naturalWidth * baseScale, img.naturalHeight * baseScale);
+
+      const d = ctx.getImageData(0, 0, S, S).data;
+      const hist = new Int32Array(256);
+      let total = 0;
+      const rSq = (S / 2 - 4) * (S / 2 - 4);
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const dx = x - S / 2, dy = y - S / 2;
+          if (dx * dx + dy * dy > rSq) continue;
+          const idx = (y * S + x) * 4;
+          const lum = Math.round(0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2]);
+          hist[lum]++;
+          total++;
+        }
+      }
+      if (!total) return;
+      let sum = 0;
+      for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sumB = 0, wB = 0, maxVar = -1, bestT = 135;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (wB === 0) continue;
+        const wF = total - wB;
+        if (wF === 0) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB;
+        const mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > maxVar) {
+          maxVar = between;
+          bestT = t;
+        }
+      }
+      studioState.frontThresh = Math.max(30, Math.min(230, bestT));
+      $('studioFrontThresh').value = studioState.frontThresh;
+      $('lblFrontThresh').textContent = String(studioState.frontThresh);
+    }
+
+    function renderStudioAll() {
+      const frontCanvas = $('studioFrontCanvas');
+      if (frontCanvas) drawFrontCircleToCanvas(frontCanvas, 240);
+      renderFinalComposition();
+    }
+
+    // Modos deitados (1000x650) e modos em pé / Cartão Land (650x1000)
+    function renderFinalComposition() {
+      if (['corner-tr', 'corner-br', 'side-by-side'].includes(studioState.layoutMode)) renderComposicaoHorizontal();
+      else renderComposicaoVertical();
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderComposicaoVertical() {
+      const canvas = $('studioFinalCanvas');
+      const W = 650, H = 1000;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, W, H);
+
+      const layout = studioState.layoutMode;
+      const hasFlat = Boolean(studioState.flatImg);
+      const hasFront = Boolean(studioState.frontImg);
+
+      if (!hasFlat && !hasFront) {
+        ctx.fillStyle = '#ffffff';
+        roundRectPath(ctx, 22, 22, W - 44, H - 44, 34);
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 22px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Envie ou selecione as 2 fotos acima', W / 2, H / 2 - 12);
+        ctx.fillText('Cartão vertical igual ao catálogo Land', W / 2, H / 2 + 20);
+        return;
+      }
+
+      const drawFlatInBox = (bx, by, bw, bh) => {
+        if (!hasFlat) return;
+        const img = studioState.flatImg;
+        const rot = ((studioState.flatRot % 360) + 360) % 360;
+        const swap = rot === 90 || rot === 270;
+        const iw = swap ? img.naturalHeight : img.naturalWidth;
+        const ih = swap ? img.naturalWidth : img.naturalHeight;
+        const scale = Math.min(bw / iw, bh / ih);
+        ctx.save();
+        ctx.translate(bx + bw / 2, by + bh / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(img, -(img.naturalWidth * scale) / 2, -(img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+        ctx.restore();
+      };
+
+      const drawFrontBadge = (cx, cy, diameter, withLabel = true) => {
+        if (!hasFront) return;
+        const badgeCanvas = document.createElement('canvas');
+        drawFrontCircleToCanvas(badgeCanvas, diameter);
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        ctx.drawImage(badgeCanvas, cx - diameter / 2, cy - diameter / 2);
+        ctx.restore();
+
+        if (withLabel) {
+          ctx.fillStyle = '#334155';
+          ctx.font = '700 18px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PERFIL / FRESAS', cx, cy + diameter / 2 + 24);
+        }
+      };
+
+      if (layout === 'land-card' && hasFlat) {
+        // Cartão exatamente no padrão das fotos Land do programa
+        const pad = 22;
+        const cw = W - pad * 2;
+        const ch = H - pad * 2;
+
+        ctx.save();
+        roundRectPath(ctx, pad, pad, cw, ch, 34);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.clip();
+
+        // Foto da chave centralizada (usa "Girar 90°" se ela veio deitada)
+        drawFlatInBox(pad + 26, pad + 82, cw - 52, ch - 130);
+
+        // Título no topo igual ao catálogo (ex: Land 1 — Papaiz Pequena)
+        const titleTxt = String(studioState.targetLabel || '').replace(/\s+—\s+/, ' - ').slice(0, 38);
+        if (titleTxt) {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 26px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(titleTxt, W / 2, pad + 48);
+        }
+
+        // Quadradinho arredondado das fresas no canto inferior direito (igual ao catálogo Land)
+        if (hasFront) {
+          const boxSize = 185;
+          const bx = pad + cw - boxSize - 18;
+          const by = pad + ch - boxSize - 18;
+
+          ctx.save();
+          roundRectPath(ctx, bx, by, boxSize, boxSize, 26);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.clip();
+
+          const profCanvas = document.createElement('canvas');
+          drawFrontCircleToCanvas(profCanvas, boxSize);
+          ctx.drawImage(profCanvas, bx, by);
+          ctx.restore();
+
+          roundRectPath(ctx, bx, by, boxSize, boxSize, 26);
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#0f172a';
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Borda preta arredondada externa do cartão
+        roundRectPath(ctx, pad, pad, cw, ch, 34);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+        return;
+      }
+
+      // Demais modos em fundo branco limpo
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      if (layout === 'front-only' || (!hasFlat && hasFront)) {
+        drawFrontBadge(W / 2, H / 2 - 12, 520, true);
+      } else if (layout === 'vertical-top') {
+        if (hasFront) {
+          drawFrontBadge(W / 2, 185, 310, true);
+          drawFlatInBox(24, 385, W - 48, H - 409);
+        } else {
+          drawFlatInBox(24, 24, W - 48, H - 48);
+        }
+      } else {
+        if (hasFront) {
+          drawFlatInBox(24, 24, W - 48, 590);
+          drawFrontBadge(W / 2, 795, 310, true);
+        } else {
+          drawFlatInBox(24, 24, W - 48, H - 48);
+        }
+      }
+    }
+
+    function renderComposicaoHorizontal() {
+      const canvas = $('studioFinalCanvas');
+      const W = 1000, H = 650;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const layout = studioState.layoutMode;
+      const hasFlat = Boolean(studioState.flatImg);
+      const hasFront = Boolean(studioState.frontImg);
+
+      if (!hasFlat && !hasFront) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 22px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Envie ou selecione as 2 fotos acima para montar a imagem final', W / 2, H / 2);
+        return;
+      }
+
+      const drawFlatInBox = (bx, by, bw, bh) => {
+        if (!hasFlat) return;
+        const img = studioState.flatImg;
+        const rot = ((studioState.flatRot % 360) + 360) % 360;
+        const swap = rot === 90 || rot === 270;
+        const iw = swap ? img.naturalHeight : img.naturalWidth;
+        const ih = swap ? img.naturalWidth : img.naturalHeight;
+        const scale = Math.min(bw / iw, bh / ih);
+        ctx.save();
+        ctx.translate(bx + bw / 2, by + bh / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(img, -(img.naturalWidth * scale) / 2, -(img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+        ctx.restore();
+      };
+
+      const drawFrontBadge = (cx, cy, diameter) => {
+        if (!hasFront) return;
+        const badgeCanvas = document.createElement('canvas');
+        drawFrontCircleToCanvas(badgeCanvas, diameter);
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
+        ctx.drawImage(badgeCanvas, cx - diameter / 2, cy - diameter / 2);
+        ctx.restore();
+
+        // Etiqueta discreta "FRESAS" abaixo do círculo
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 16px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PERFIL / FRESAS', cx, cy + diameter / 2 + 22);
+      };
+
+      if (layout === 'front-only' || (!hasFlat && hasFront)) {
+        drawFrontBadge(W / 2, H / 2 - 10, 500);
+      } else if (layout === 'side-by-side') {
+        drawFlatInBox(24, 24, 580, H - 48);
+        if (hasFront) drawFrontBadge(795, H / 2 - 8, 350);
+      } else if (layout === 'corner-br') {
+        drawFlatInBox(24, 24, W - 48, H - 48);
+        if (hasFront) drawFrontBadge(W - 165, H - 180, 270);
+      } else {
+        // corner-tr (padrão catálogo)
+        drawFlatInBox(24, 24, W - 48, H - 48);
+        if (hasFront) drawFrontBadge(W - 165, 165, 270);
+      }
+    }
+
+    async function startStudioWebcam(which) {
+      stopStudioWebcam();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showToast('Webcam não disponível neste computador.', 'error');
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        studioState.camStream = stream;
+        studioState.camTarget = which;
+
+        const stage = which === 'flat' ? $('studioStageFlat') : $('studioStageFront');
+        stage.innerHTML = `
+          <video id="studioCamVideo" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+          ${which === 'front' ? '<div class="studio-cam-guide"></div>' : ''}
+          <button type="button" id="btnStudioSnap" class="success" style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:5;box-shadow:0 4px 12px rgba(0,0,0,0.5);">📸 Capturar Foto</button>
+        `;
+        const video = $('studioCamVideo');
+        video.srcObject = stream;
+
+        $('btnStudioSnap').onclick = async () => {
+          const snapCanvas = document.createElement('canvas');
+          snapCanvas.width = video.videoWidth || 1280;
+          snapCanvas.height = video.videoHeight || 720;
+          snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+          const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.92);
+          stopStudioWebcam();
+
+          const img = await loadImageObj(dataUrl);
+          if (which === 'flat') {
+            studioState.flatImg = img;
+            studioState.flatRot = 0;
+            renderFlatStage();
+          } else {
+            stage.innerHTML = '<canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>';
+            bindFrontCanvasDrag();
+            studioState.frontImg = img;
+            studioState.frontRot = 0;
+            studioState.frontPanX = 0;
+            studioState.frontPanY = 0;
+            autoDetectOtsuThreshold();
+          }
+          renderStudioAll();
+        };
+      } catch (e) {
+        showToast('Não foi possível abrir a webcam: ' + e.message, 'error');
+      }
+    }
+
+    function bindFrontCanvasDrag() {
+      const c = $('studioFrontCanvas');
+      if (!c) return;
+      c.onmousedown = (e) => {
+        if (!studioState.frontImg) return;
+        studioState.dragging = true;
+        studioState.dragStartX = e.clientX - studioState.frontPanX;
+        studioState.dragStartY = e.clientY - studioState.frontPanY;
+      };
+      c.onwheel = (e) => {
+        if (!studioState.frontImg) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        studioState.frontZoom = Math.max(1, Math.min(4, +(studioState.frontZoom + delta).toFixed(2)));
+        $('studioFrontZoom').value = studioState.frontZoom;
+        $('lblFrontZoom').textContent = studioState.frontZoom.toFixed(2) + 'x';
+        renderStudioAll();
+      };
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (!studioState.dragging) return;
+      studioState.frontPanX = e.clientX - studioState.dragStartX;
+      studioState.frontPanY = e.clientY - studioState.dragStartY;
+      renderStudioAll();
+    });
+    window.addEventListener('mouseup', () => {
+      studioState.dragging = false;
+    });
+
+    function renderStudioQrForIp(ip) {
+      if (!studioState.serverInfo) return;
+      const { port, token } = studioState.serverInfo;
+      const url = `http://${ip}:${port}/?t=${token}`;
+      $('studioQrUrl').textContent = url;
+      try {
+        $('studioQrBox').innerHTML = OfflineQR.toSvg(url);
+      } catch (e) {
+        $('studioQrBox').innerHTML = '<span style="color:#991b1b;font-size:11px;text-align:center;">Erro QR</span>';
+      }
+    }
+
+    async function initStudioMobileQr(label) {
+      const statusEl = $('studioQrStatus');
+      const ipSel = $('studioIpSelect');
+      ipSel.style.display = 'none';
+
+      if (!hasApi('startMobileServer')) {
+        statusEl.textContent = '⚠️ Atualize o .exe (npm run build) para ativar o QR Code Wi-Fi';
+        statusEl.className = 'studio-qr-status err';
+        $('studioQrUrl').textContent = 'Recurso disponível após compilar o novo main.js / preload.js';
+        $('studioQrBox').innerHTML = '<span style="color:#475569;font-size:11px;text-align:center;">Sem servidor Wi-Fi</span>';
+        return;
+      }
+
+      statusEl.textContent = '⏳ Iniciando servidor Wi-Fi...';
+      statusEl.className = 'studio-qr-status';
+
+      const res = await window.api.startMobileServer(label);
+      if (!res || !res.ok) {
+        statusEl.textContent = '❌ ' + ((res && res.error) || 'Falha ao abrir servidor Wi-Fi');
+        statusEl.className = 'studio-qr-status err';
+        return;
+      }
+
+      studioState.serverInfo = res;
+      const ips = res.ips || [];
+      if (ips.length > 1) {
+        ipSel.innerHTML = ips.map((item) => `<option value="${esc(item.ip)}">${esc(item.ip)} (${esc(item.name)})</option>`).join('');
+        ipSel.style.display = 'inline-block';
+        ipSel.onchange = () => renderStudioQrForIp(ipSel.value);
+      }
+      const primaryIp = ips.length ? ips[0].ip : '127.0.0.1';
+      renderStudioQrForIp(primaryIp);
+
+      statusEl.textContent = ips.length
+        ? '🟢 Aguardando fotos do celular...'
+        : '⚠️ Nenhuma rede Wi-Fi detectada (verifique conexão)';
+      statusEl.className = ips.length ? 'studio-qr-status' : 'studio-qr-status err';
+
+      if (studioState.unsubMobile) {
+        studioState.unsubMobile();
+        studioState.unsubMobile = null;
+      }
+      if (hasApi('onMobilePhotos')) {
+        studioState.unsubMobile = window.api.onMobilePhotos(async (payload) => {
+          if (!$('modalPhotoStudio').classList.contains('open')) return;
+          stopStudioWebcam();
+          try {
+            if (payload.flat) {
+              studioState.flatImg = await loadImageObj(payload.flat);
+              studioState.flatRot = 0;
+              renderFlatStage();
+            }
+            if (payload.front) {
+              if (!$('studioFrontCanvas')) {
+                $('studioStageFront').innerHTML = '<canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>';
+                bindFrontCanvasDrag();
+              }
+              studioState.frontImg = await loadImageObj(payload.front);
+              studioState.frontRot = 0;
+              studioState.frontPanX = 0;
+              studioState.frontPanY = 0;
+              autoDetectOtsuThreshold();
+            }
+            renderStudioAll();
+            statusEl.textContent = '✅ Fotos recebidas do celular! Ajuste as fresas e salve.';
+            statusEl.className = 'studio-qr-status received';
+            showToast('📱 Fotos recebidas do celular com sucesso!');
+          } catch (err) {
+            showToast('Erro ao carregar foto recebida do celular.', 'error');
+          }
+        });
+      }
+    }
+
+    async function openPhotoStudio({ mode, keyId, label, existingPhotoUrl }) {
+      stopStudioWebcam();
+      studioState.mode = mode;
+      studioState.targetKeyId = keyId || null;
+      studioState.targetLabel = label || 'Nova Chave';
+      studioState.flatImg = null;
+      studioState.flatRot = 0;
+      studioState.frontImg = null;
+      studioState.frontRot = 0;
+      studioState.frontZoom = 1.4;
+      studioState.frontPanX = 0;
+      studioState.frontPanY = 0;
+      studioState.frontThresh = 135;
+      studioState.frontInvert = false;
+      studioState.fresaMode = 'silhouette';
+      studioState.layoutMode = 'land-card';
+
+      $('studioModalTitle').textContent = `📸 Estúdio de 2 Fotos & Fresas — ${studioState.targetLabel}`;
+      $('btnStudioSave').textContent = mode === 'newkey' ? '✅ Usar Foto no Cadastro' : '💾 Salvar Foto na Chave';
+      $('studioFresaMode').value = studioState.fresaMode;
+      $('studioFrontZoom').value = studioState.frontZoom;
+      $('lblFrontZoom').textContent = studioState.frontZoom.toFixed(2) + 'x';
+      $('studioFrontThresh').value = studioState.frontThresh;
+      $('lblFrontThresh').textContent = String(studioState.frontThresh);
+      $('studioFrontInvert').checked = false;
+      $('studioLayoutMode').value = studioState.layoutMode;
+
+      $('studioStageFront').innerHTML = '<canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>';
+      bindFrontCanvasDrag();
+
+      if (existingPhotoUrl) {
+        try {
+          studioState.flatImg = await loadImageObj(existingPhotoUrl);
+        } catch (_) {}
+      }
+
+      renderFlatStage();
+      renderStudioAll();
+      $('modalPhotoStudio').classList.add('open');
+      initStudioMobileQr(studioState.targetLabel);
+    }
+
+    function closePhotoStudio() {
+      stopStudioWebcam();
+      $('modalPhotoStudio').classList.remove('open');
+    }
+
+    $('btnCloseStudio').onclick = closePhotoStudio;
+    $('btnStudioCancel').onclick = closePhotoStudio;
+    $('btnStudioCopyUrl').onclick = () => {
+      const u = $('studioQrUrl').textContent;
+      if (u && u.startsWith('http')) copyText(u, 'Endereço copiado!');
+    };
+
+    $('btnStudioPickFlat').onclick = () => $('studioFileFlat').click();
+    $('btnStudioPickFront').onclick = () => $('studioFileFront').click();
+
+    $('studioFileFlat').onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      stopStudioWebcam();
+      const reader = new FileReader();
+      reader.onload = async () => {
+        studioState.flatImg = await loadImageObj(reader.result);
+        studioState.flatRot = 0;
+        renderFlatStage();
+        renderStudioAll();
+      };
+      reader.readAsDataURL(f);
+    };
+
+    $('studioFileFront').onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      stopStudioWebcam();
+      if (!$('studioFrontCanvas')) {
+        $('studioStageFront').innerHTML = '<canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>';
+        bindFrontCanvasDrag();
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        studioState.frontImg = await loadImageObj(reader.result);
+        studioState.frontRot = 0;
+        studioState.frontPanX = 0;
+        studioState.frontPanY = 0;
+        autoDetectOtsuThreshold();
+        renderStudioAll();
+      };
+      reader.readAsDataURL(f);
+    };
+
+    $('btnStudioCamFlat').onclick = () => startStudioWebcam('flat');
+    $('btnStudioCamFront').onclick = () => startStudioWebcam('front');
+
+    $('btnStudioRotFlat').onclick = () => {
+      if (!studioState.flatImg) return;
+      studioState.flatRot = (studioState.flatRot + 90) % 360;
+      renderFlatStage();
+      renderStudioAll();
+    };
+    $('btnStudioRotFront').onclick = () => {
+      if (!studioState.frontImg) return;
+      studioState.frontRot = (studioState.frontRot + 90) % 360;
+      renderStudioAll();
+    };
+    $('btnStudioCenterFront').onclick = () => {
+      studioState.frontPanX = 0;
+      studioState.frontPanY = 0;
+      renderStudioAll();
+    };
+    $('btnStudioClearFlat').onclick = () => {
+      stopStudioWebcam();
+      studioState.flatImg = null;
+      renderFlatStage();
+      renderStudioAll();
+    };
+    $('btnStudioClearFront').onclick = () => {
+      stopStudioWebcam();
+      studioState.frontImg = null;
+      $('studioStageFront').innerHTML = '<canvas id="studioFrontCanvas" class="front-canvas" width="240" height="240" title="Arraste com o mouse para centralizar a ponta da chave"></canvas>';
+      bindFrontCanvasDrag();
+      renderStudioAll();
+    };
+
+    $('studioFresaMode').onchange = (e) => { studioState.fresaMode = e.target.value; renderStudioAll(); };
+    $('studioFrontZoom').oninput = (e) => {
+      studioState.frontZoom = parseFloat(e.target.value) || 1.4;
+      $('lblFrontZoom').textContent = studioState.frontZoom.toFixed(2) + 'x';
+      renderStudioAll();
+    };
+    $('studioFrontThresh').oninput = (e) => {
+      studioState.frontThresh = parseInt(e.target.value, 10) || 135;
+      $('lblFrontThresh').textContent = String(studioState.frontThresh);
+      renderStudioAll();
+    };
+    $('btnStudioAutoThresh').onclick = () => {
+      autoDetectOtsuThreshold();
+      renderStudioAll();
+    };
+    $('studioFrontInvert').onchange = (e) => { studioState.frontInvert = e.target.checked; renderStudioAll(); };
+    $('studioLayoutMode').onchange = (e) => { studioState.layoutMode = e.target.value; renderStudioAll(); };
+
+    $('btnStudioDownload').onclick = () => {
+      if (!studioState.flatImg && !studioState.frontImg) return showToast('Adicione pelo menos uma foto antes de baixar.', 'warn');
+      const dataUrl = $('studioFinalCanvas').toDataURL('image/webp', 0.92);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = studioState.targetKeyId ? getRecommendedPhotoName(studioState.targetKeyId) : 'chave_2fotos.webp';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Imagem baixada!');
+    };
+
+    $('btnStudioSave').onclick = async () => {
+      if (!studioState.flatImg && !studioState.frontImg) {
+        return showToast('Adicione pelo menos uma foto antes de salvar.', 'warn');
+      }
+      const dataUrl = $('studioFinalCanvas').toDataURL('image/webp', 0.92);
+
+      if (studioState.mode === 'newkey') {
+        state.newKeyPhotoDataUrl = dataUrl;
+        state.newKeyPhotoPath = '';
+        $('nkPhotoChosen').textContent = '✅ Foto pronta (Estúdio 2 Fotos / Fresas)';
+        $('nkStudioThumbImg').src = dataUrl;
+        $('nkStudioThumb').classList.add('show');
+        closePhotoStudio();
+        showToast('Foto do Estúdio pronta para salvar no cadastro!');
+        return;
+      }
+
+      if (!studioState.targetKeyId) return;
+      if (!hasApi('saveKeyPhotoData')) {
+        return showToast('Este executável é antigo: gere o .exe novo (npm run build) para salvar direto do Estúdio, ou use "Baixar .webp".', 'error');
+      }
+      const res = await window.api.saveKeyPhotoData(studioState.targetKeyId, dataUrl);
+      if (res && res.ok) {
+        state.chaves = res.chaves;
+        state.photosMap = res.photosMap;
+        state.fotosDir = res.fotosDir;
+        state.photoReport = res.photoReport;
+        updatePhotoDiagnostics();
+        renderList();
+        renderDetail();
+        closePhotoStudio();
+        showToast(`Foto salva na pasta fotos como "${res.savedFilename}"!`);
+      } else {
+        showToast((res && res.error) || 'Erro ao salvar foto.', 'error');
+      }
+    };
+
+    // ================= BOOT =================
+    (async () => {
+      try {
+        if (!window.api || typeof window.api.getInitialData !== 'function') {
+          throw new Error('window.api indisponível (verifique preload.js)');
+        }
+
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Tempo esgotado ao carregar dados do main.js')), 8000)
+        );
+        const data = await Promise.race([window.api.getInitialData(), timeoutPromise]);
+
+        if (data && data.ok === false) {
+          throw new Error(data.error || 'Erro interno no main.js');
+        }
+
+        state.apiReady = true;
+        state.chaves = data.chaves || {};
+        state.photosMap = data.photosMap || {};
+        state.fotosDir = data.fotosDir || '';
+        state.photoReport = data.photoReport || null;
+
+        const firstId = Object.keys(state.chaves)[0];
+        if (firstId) state.selectedId = firstId;
+
+        window.__APP_BOOTED__ = true;
+        refreshAppInfo();
+        updateMakerUI();
+        updatePhotoDiagnostics();
+        updateRestockBadge();
+
+        if (Object.keys(state.chaves).length === 0) {
+          setAdminMode(true);
+        } else {
+          renderList();
+          renderDetail();
+        }
+      } catch (err) {
+        window.__APP_BOOTED__ = true;
+        window.__LAST_BOOT_ERROR__ = err && err.message ? err.message : String(err);
+        state.apiReady = false;
+        renderDetail();
+        showToast(window.__LAST_BOOT_ERROR__, 'error');
+      }
+    })();
+  </script>
+
+
+  <!-- Módulo de Inventário Inicial & Giro por Reposição -->
+  <script src="./giro-reposicao.js"></script>
+</body>
+</html>
