@@ -1,0 +1,84 @@
+name: Gerar APK
+
+# Roda sozinho toda vez que os arquivos são enviados, ou pelo botão "Run workflow".
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gerar-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Conferir se o repositório é privado
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::O repositório está público e a assinatura do aplicativo ficaria à vista. Vá em Settings, Danger Zone, Change visibility, Make private, e rode de novo."
+          exit 1
+
+      - name: Baixar os arquivos
+        uses: actions/checkout@v5
+
+      - name: Preparar Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Preparar Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar as peças do aplicativo
+        run: npm ci --no-audit --no-fund
+
+      - name: Montar as telas e as fotos
+        run: node scripts/preparar-web.mjs
+
+      - name: Montar o projeto Android
+        run: node scripts/preparar-android.mjs
+
+      - name: Compilar o APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Conferir e dar nome ao APK
+        id: apk
+        run: |
+          VERSAO="$(node -p "require('./package.json').version").${GITHUB_RUN_NUMBER}"
+          ARQUIVO="ChaveiroPro-Celular-${VERSAO}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$ARQUIVO"
+          FERRAMENTAS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$FERRAMENTAS/apksigner" verify --print-certs "$ARQUIVO"
+          "$FERRAMENTAS/aapt2" dump badging "$ARQUIVO" | head -n 12
+          echo "versao=$VERSAO" >> "$GITHUB_OUTPUT"
+          echo "arquivo=$ARQUIVO" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar o APK nesta execução
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.apk.outputs.arquivo }}
+          path: ${{ steps.apk.outputs.arquivo }}
+          if-no-files-found: error
+
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.apk.outputs.versao }}
+          ARQUIVO: ${{ steps.apk.outputs.arquivo }}
+        run: |
+          gh release create "v$VERSAO" "$ARQUIVO" \
+            --target "$GITHUB_SHA" \
+            --title "Chaveiro Pro Celular $VERSAO" \
+            --notes "Toque no arquivo .apk abaixo para baixar e instalar no celular. Pode instalar por cima da versão anterior: os dados continuam."
