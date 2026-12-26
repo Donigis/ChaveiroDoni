@@ -1,6 +1,6 @@
 {
   "name": "chaveiro-pro-celular",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "Chaveiro Pro para celular (Android), sincronizado com o programa do PC",
   "scripts": {
