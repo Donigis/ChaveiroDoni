@@ -24,10 +24,10 @@ let html = ler(path.join(PC, 'index.html'));
 html = trocar(html, '</head>', '<link rel="stylesheet" href="./celular.css" />\n</head>');
 html = trocar(html, '<!-- Watchdog anti-travamento -->', '<!-- Parte do celular: tem que carregar antes do programa -->\n<script src="./js/app.js"></script>\n\n<!-- Watchdog anti-travamento -->');
 fs.writeFileSync(path.join(CELULAR, 'www', 'index.html'), html);
-fs.copyFileSync(path.join(PC, 'giro-reposicao.js'), path.join(CELULAR, 'www', 'giro-reposicao.js'));
+for (const f of ['giro-reposicao.js', 'catalogo-chaves.js', 'funcoes-novas.js']) fs.copyFileSync(path.join(PC, f), path.join(CELULAR, 'www', f));
 
 // 2) Regras da sincronização (as mesmas nos dois)
-for (const f of ['sincronia-comum.js', 'sincronia-tela.js']) fs.copyFileSync(path.join(PC, f), path.join(CELULAR, 'src', f));
+for (const f of ['sincronia-comum.js', 'sincronia-tela.js', 'catalogo-chaves.js']) fs.copyFileSync(path.join(PC, f), path.join(CELULAR, 'src', f));
 
 // 3) Fotos que já vão dentro do aplicativo
 const pastaFotos = path.join(PC, 'fotos');
