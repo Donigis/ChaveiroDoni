@@ -626,6 +626,8 @@
     .sub-badge { font-weight: 700; color: #34d399; font-size: 14px; }
     .sub-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .sub-form { gap: 8px; margin-top: 8px; flex-shrink: 0; }
+    .sub-dois { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+    .sub-form .sub-dois input { flex: none; width: auto; padding: 0; }
     .sub-form input {
       flex: 1;
       min-width: 0;
@@ -1249,6 +1251,7 @@
           <option value="Geral">Geral (Plana / Tetra comum / Auto / Gorje)</option>
           <option value="Tetra Zamac">Tetra Zamac (usa ID interno TZ- para não conflitar)</option>
           <option value="Gold (sem Land)">Gold SEM Land (digite o código Gold; usa ID GOLD-)</option>
+          <option value="Dovale (sem Land)">Dovale SEM Land (digite o código Dovale; usa ID DOVALE-)</option>
         </select>
       </div>
 
@@ -1791,8 +1794,7 @@
       state.marcaFilter = m || '';
       state.displayLimit = 250;
       refreshMarcaUI();
-      const { filtered } = getFilteredList();
-      if (filtered.length && !filtered.some((x) => x.id === state.selectedId)) state.selectedId = filtered[0].id;
+      manterSelecaoNaLista();
       renderList();
       renderDetail();
     }
@@ -2086,7 +2088,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `pedido_chaves_${makerKey}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `pedido_chaves_${makerKey}_${new Date().toLocaleDateString('sv-SE')}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2170,10 +2172,15 @@
       if (!c) return;
       const atual = c.estoque || 0;
       const novo = Math.max(0, atual - 1);
+      c.estoque = novo; // já vale na tela: duas baixas seguidas descontam duas
       const res = await window.api.updateStock(id, novo);
-      if (!res || !res.ok) return showToast('Erro ao dar baixa no estoque.', 'error');
-
-      state.chaves[id].estoque = res.estoque;
+      if (!res || !res.ok) {
+        c.estoque = (c.estoque || 0) + (atual - novo);
+        renderList();
+        if (state.selectedId === id) renderDetail();
+        return showToast((res && res.error) || 'Erro ao dar baixa no estoque.', 'error');
+      }
+      if (!state.chaves[id]) return;
       state.salesLog.unshift({ id: c.id, land: c.land, label: keyLabel(c), nome: c.nome || '', ts: Date.now(), hadStock: atual > 0 });
       if (state.salesLog.length > 2000) state.salesLog.length = 2000;
       saveJson(STORAGE_KEYS.sales, state.salesLog);
@@ -2189,7 +2196,7 @@
 
       renderList();
       if (state.selectedId === id) renderDetail();
-      showToast(`✂️ Cópia registrada! ${keyLabel(c)}: agora ${res.estoque} un.${extraMsg}`, res.estoque <= state.prefs.lowThreshold ? 'warn' : 'ok');
+      showToast(`✂️ Cópia registrada! ${keyLabel(c)}: agora ${res.estoque} un.${extraMsg}${atual <= 0 ? ' O estoque já estava zerado.' : ''}`, res.estoque <= state.prefs.lowThreshold ? 'warn' : 'ok');
     }
 
     function renderSalesModal() {
@@ -2415,7 +2422,32 @@
       renderDetail();
     }
 
-    function getMatchRank(c, query, queryCode) {
+    // Entende "gold 150", "land5", "0113" e palavras fora de ordem ("yale papaiz")
+    function entenderBusca(raw) {
+      const query = normalizeSearch(raw).replace(/\s+/g, ' ');
+      const m = query.match(/^(land|gold|jas|dovale|jma|silca)(?:\s*[-:]\s*|\s+|(?=\d))(\S.*)$/);
+      const palavras = query.split(' ').filter(Boolean);
+      const rca = window.CatalogoChaves ? new Set(window.CatalogoChaves.idsPorRca(raw)) : new Set();
+      return { query, queryCode: normalizeCodeCompare(raw), fab: m ? m[1] : '', resto: m ? m[2] : '', restoCode: m ? normalizeCodeCompare(m[2]) : '', palavras, rca };
+    }
+
+    function buscaCombina(c, b) {
+      const note = state.benchNotes[c.id] || '';
+      const hay = normalizeSearch(`${c.land} ${c.id} ${c.nome} ${c.marca || ''} ${c.categoria} ${c.gold} ${c.jas} ${c.dovale} ${c.jma} ${c.silca} ${c.local || ''} ${note}`);
+      if (hay.includes(b.query) || b.rca.has(c.id)) return true;
+      if (b.fab && codeRank(getMakerValue(c, b.fab), b.resto, b.restoCode) < 4) return true;
+      if (b.queryCode && b.queryCode !== b.query && MAKERS.some((m) => codeRank(getMakerValue(c, m.key), b.queryCode, b.queryCode) <= 2)) return true;
+      return b.palavras.length > 1 && b.palavras.every((p) => hay.includes(p));
+    }
+
+    // Depois de mudar filtro ou fabricante: a chave aberta tem que ser uma das que estão na lista
+    function manterSelecaoNaLista() {
+      const { filtered } = getFilteredList();
+      state.semResultado = filtered.length === 0;
+      if (!filtered.some((x) => x.id === state.selectedId)) state.selectedId = filtered.length ? filtered[0].id : null;
+    }
+
+    function getMatchRank(c, query, queryCode, b) {
       if (!query) return 99;
 
       if (state.sourceMaker !== 'all') {
@@ -2427,6 +2459,11 @@
       const land = normalizeSearch(c.land);
       const id = normalizeSearch(c.id);
       if (land === query || id === query || (queryCode && normalizeCodeCompare(c.land) === queryCode)) return 1;
+      if (b && b.fab) {
+        const r = codeRank(getMakerValue(c, b.fab), b.resto, b.restoCode);
+        if (r < 4) return r;
+      }
+      if (b && b.rca.has(c.id)) return 2;
       if (land.startsWith(query)) return 2;
       const exactMaker = ['gold', 'jas', 'dovale', 'jma', 'silca'].some((k) => codeRank(getMakerValue(c, k), query, queryCode) === 1);
       if (exactMaker) return 3;
@@ -2438,6 +2475,7 @@
       const query = normalizeSearch(rawQuery);
       const queryCode = normalizeCodeCompare(rawQuery);
       const maker = state.sourceMaker;
+      const busca = entenderBusca(rawQuery);
       const all = Object.values(state.chaves);
       const lowLim = state.prefs.lowThreshold ?? 2;
 
@@ -2467,15 +2505,13 @@
         }
 
         if (!query) return true;
-        const note = state.benchNotes[c.id] || '';
-        const hay = normalizeSearch(`${c.land} ${c.id} ${c.nome} ${c.marca || ''} ${c.categoria} ${c.gold} ${c.jas} ${c.dovale} ${c.jma} ${c.silca} ${note}`);
-        return hay.includes(query);
+        return buscaCombina(c, busca);
       });
 
       filtered.sort((a, b) => {
         if (query) {
-          const ra = getMatchRank(a, query, queryCode);
-          const rb = getMatchRank(b, query, queryCode);
+          const ra = getMatchRank(a, query, queryCode, busca);
+          const rb = getMatchRank(b, query, queryCode, busca);
           if (ra !== rb) return ra - rb;
         }
         if (maker !== 'all' && maker !== 'land') {
@@ -2670,8 +2706,8 @@
       if (!c) {
         pane.innerHTML = `
           <div class="empty-state">
-            <h2>Selecione uma chave na lista à esquerda</h2>
-            <p>Escolha um fabricante acima da busca e digite o código para converter automaticamente.</p>
+            <h2>${state.semResultado ? 'Nenhuma chave encontrada' : 'Selecione uma chave na lista à esquerda'}</h2>
+            <p>${state.semResultado ? 'Confira o código, troque o filtro ou limpe a busca. Você também pode procurar pelo código RCA ou JSA no Conversor (botão 🧰 Mais).' : 'Escolha um fabricante acima da busca e digite o código para converter automaticamente.'}</p>
           </div>`;
         return;
       }
@@ -2795,6 +2831,7 @@
             <div class="sub-form admin-block">
               <input id="subCodeInput" type="text" placeholder="Cód. substituta (113, TZ-4, GOLD-150)" style="max-width:210px;" />
               <input id="subNoteInput" type="text" placeholder="Observação (ex: mesma lâmina)" />
+              <label class="sub-dois" title="Se esta serve no lugar daquela, aquela também serve no lugar desta"><input id="subDoisLados" type="checkbox" checked /> vale nos dois sentidos</label>
               <button class="primary" id="btnAddSub">+ Adicionar</button>
             </div>
           </div>
@@ -2903,11 +2940,22 @@
       }
 
       const saveStock = async (newVal) => {
+        if (!state.chaves[c.id]) return;
         const val = Math.max(0, parseInt(newVal, 10) || 0);
+        const antes = state.chaves[c.id].estoque || 0;
+        const vez = (state.vezEstoque = (state.vezEstoque || 0) + 1);
+        state.chaves[c.id].estoque = val; // já vale na tela: cliques seguidos somam certo
+        if ($('inputStock') && state.selectedId === c.id) $('inputStock').value = val;
         const res = await window.api.updateStock(c.id, val);
+        if (vez !== state.vezEstoque || !state.chaves[c.id]) return; // já tem outra mudança a caminho
+        if (!res || !res.ok) {
+          state.chaves[c.id].estoque = antes;
+          renderList();
+          renderDetail();
+          return showToast((res && res.error) || 'Não consegui gravar o estoque.', 'error');
+        }
         if (res.ok) {
           state.chaves[c.id].estoque = res.estoque;
-          $('inputStock').value = res.estoque;
           if (state.prefs.autoRestock && res.estoque <= state.prefs.lowThreshold) {
             if (ensureInRestock(c.id)) {
               showToast(`Estoque baixo (${res.estoque} un) — ${keyLabel(c)} incluída no Pedido!`, 'warn');
@@ -2917,8 +2965,9 @@
           renderDetail();
         }
       };
-      $('btnStockMinus').onclick = () => saveStock((state.chaves[c.id].estoque || 0) - 1);
-      $('btnStockPlus').onclick = () => saveStock((state.chaves[c.id].estoque || 0) + 1);
+      // Parte do número que está escrito no campo, mesmo que tenha acabado de ser digitado
+      $('btnStockMinus').onclick = () => saveStock((parseInt($('inputStock').value, 10) || 0) - 1);
+      $('btnStockPlus').onclick = () => saveStock((parseInt($('inputStock').value, 10) || 0) + 1);
       $('inputStock').onchange = (e) => saveStock(e.target.value);
 
       const btnSave = $('btnSaveConversions');
@@ -2958,11 +3007,18 @@
             state.chaves = res.chaves;
             delete state.restockMap[c.id];
             saveRestock();
+            delete state.favorites[c.id];
+            saveJson(STORAGE_KEYS.favs, state.favorites);
+            delete state.benchNotes[c.id];
+            saveJson(STORAGE_KEYS.notes, state.benchNotes);
+            updateCompareBanner();
             const { filtered } = getFilteredList();
             state.selectedId = (filtered[0] && filtered[0].id) || Object.keys(state.chaves)[0] || null;
             renderList();
             renderDetail();
             showToast('Chave excluída.');
+          } else {
+            showToast(res.error || 'Não consegui excluir a chave.', 'error');
           }
         };
       }
@@ -2970,21 +3026,35 @@
       const btnAddSub = $('btnAddSub');
       if (btnAddSub) {
         btnAddSub.onclick = async () => {
-          const rawId = normalizeCodeJS($('subCodeInput').value);
+          const digitado = $('subCodeInput').value.trim();
           const nota = $('subNoteInput').value.trim();
-          if (!rawId) return showToast('Informe o código Land da substituta.', 'error');
+          if (!digitado) return showToast('Informe o código da substituta.', 'error');
+
+          const achadas = acharChavesPorCodigo(digitado);
+          if (!achadas.length) return showToast(`Não achei a chave "${digitado}". Digite o código Land, o ID (TZ-4, GOLD-150) ou "gold 150".`, 'error');
+          if (achadas.length > 1) return showToast(`Tem mais de uma chave com esse código. Digite o ID de uma delas: ${achadas.slice(0, 5).map((k) => k.id).join(', ')}.`, 'warn');
+          const outra = achadas[0];
+          if (outra.id === c.id) return showToast('Essa é a própria chave que está aberta.', 'error');
 
           const curSubs = Array.isArray(state.chaves[c.id].substituicoes) ? [...state.chaves[c.id].substituicoes] : [];
-          if (curSubs.some((s) => s.id === rawId)) return showToast('Essa substituição já está na lista.', 'error');
+          if (curSubs.some((s) => s.id === outra.id)) return showToast('Essa substituição já está na lista.', 'error');
+          const Cat = window.CatalogoChaves;
+          if (Cat && !Cat.ladosCombinam(c, outra) && !confirm(`Cuidado: uma é L.Y e a outra é L.UM (perfil ao contrário).\n\n${keyLabel(c)} — ${c.nome}\n${keyLabel(outra)} — ${outra.nome}\n\nNormalmente uma NÃO entra no lugar da outra. Ligar mesmo assim?`)) return;
 
-          curSubs.push({ id: rawId, nota });
+          curSubs.push({ id: outra.id, nota });
           const res = await window.api.saveKey({ ...state.chaves[c.id], substituicoes: curSubs });
-          if (res.ok) {
-            state.chaves = res.chaves;
-            renderDetail();
-            showToast('Substituição adicionada!');
+          if (!res.ok) return showToast(res.error || 'Não consegui gravar a substituição.', 'error');
+          state.chaves = res.chaves;
+          // Se uma serve no lugar da outra, vale nos dois sentidos
+          const b = state.chaves[outra.id];
+          if ($('subDoisLados').checked && b && !(b.substituicoes || []).some((s) => s.id === c.id)) {
+            const volta = await window.api.saveKey({ ...b, substituicoes: [...(b.substituicoes || []), { id: c.id, nota }] });
+            if (volta.ok) state.chaves = volta.chaves;
           }
+          renderDetail();
+          showToast(`${keyLabel(outra)} adicionada como substituta!`);
         };
+        $('subCodeInput').onkeydown = $('subNoteInput').onkeydown = (e) => { if (e.key === 'Enter') btnAddSub.click(); };
       }
 
       pane.querySelectorAll('.sub-item').forEach((el) => {
@@ -2993,13 +3063,17 @@
           if (delIdx !== null) {
             ev.stopPropagation();
             const curSubs = [...(state.chaves[c.id].substituicoes || [])];
-            curSubs.splice(parseInt(delIdx, 10), 1);
-            window.api.saveKey({ ...state.chaves[c.id], substituicoes: curSubs }).then((res) => {
-              if (res.ok) {
-                state.chaves = res.chaves;
-                renderDetail();
-                showToast('Substituição removida.');
+            const [tirada] = curSubs.splice(parseInt(delIdx, 10), 1);
+            window.api.saveKey({ ...state.chaves[c.id], substituicoes: curSubs }).then(async (res) => {
+              if (!res.ok) return showToast(res.error || 'Não consegui remover.', 'error');
+              state.chaves = res.chaves;
+              const outra = tirada && state.chaves[tirada.id];
+              if (outra && (outra.substituicoes || []).some((s) => s.id === c.id) && confirm(`Tirar também do outro lado? (${keyLabel(outra)} ainda aponta para ${keyLabel(c)})`)) {
+                const volta = await window.api.saveKey({ ...outra, substituicoes: outra.substituicoes.filter((s) => s.id !== c.id) });
+                if (volta.ok) state.chaves = volta.chaves;
               }
+              renderDetail();
+              showToast('Substituição removida.');
             });
             return;
           }
@@ -3015,21 +3089,42 @@
       });
     }
 
+    // Categorias de "Nova Chave" para chave que não tem código Land
+    const SEM_LAND = {
+      'Gold (sem Land)': { campo: 'gold', nome: 'Gold', prefixo: 'GOLD-' },
+      'Dovale (sem Land)': { campo: 'dovale', nome: 'Dovale', prefixo: 'DOVALE-' }
+    };
+
+    /** Acha a chave pelo que a pessoa digitou: ID, código Land, "gold 150" ou código de outro fabricante. */
+    function acharChavesPorCodigo(texto) {
+      const id = normalizeCodeJS(texto);
+      if (state.chaves[id]) return [state.chaves[id]];
+      const todas = Object.values(state.chaves);
+      const b = entenderBusca(texto);
+      const igual = (mk, q, qc) => todas.filter((k) => codeRank(getMakerValue(k, mk), q, qc) === 1);
+      if (b.fab) return igual(b.fab, b.resto, b.restoCode);
+      const land = igual('land', b.query, b.queryCode);
+      if (land.length) return land;
+      const comLetra = /^\d+$/.test(id) ? todas.filter((k) => new RegExp(`^${id}[A-Z]{1,2}$`).test(k.id)) : [];
+      if (comLetra.length) return comLetra;
+      return [...new Set(['gold', 'jas', 'dovale', 'jma', 'silca'].flatMap((mk) => igual(mk, b.query, b.queryCode)))];
+    }
+
     function updateNewKeyPreview() {
       const landNorm = normalizeCodeJS($('nkLand').value);
       const cat = $('nkCat').value;
       const warnEl = $('nkConflictWarn');
       const hintEl = $('nkPhotoHint');
-      const isGoldOnly = cat === 'Gold (sem Land)';
-      $('nkLandLabel').textContent = isGoldOnly ? 'Código Gold' : 'Código Land';
+      const semLand = SEM_LAND[cat];
+      $('nkLandLabel').textContent = semLand ? `Código ${semLand.nome}` : 'Código Land';
 
-      if (isGoldOnly && landNorm) {
-        const targetIdG = `GOLD-${landNorm}`;
+      if (semLand && landNorm) {
+        const targetIdG = `${semLand.prefixo}${landNorm}`;
         const qc = normalizeCodeCompare(landNorm);
-        const jaTem = Object.values(state.chaves).filter((k) => codeRank(k.gold, normalizeSearch(landNorm), qc) === 1);
+        const jaTem = Object.values(state.chaves).filter((k) => codeRank(k[semLand.campo], normalizeSearch(landNorm), qc) === 1);
         if (state.chaves[targetIdG] || jaTem.length) {
           const quem = state.chaves[targetIdG] ? [state.chaves[targetIdG]] : jaTem;
-          warnEl.innerHTML = `⚠️ <strong>Já existe:</strong> o Gold <b>${esc(landNorm)}</b> já está em ${quem.slice(0, 3).map((k) => `<b>${esc(keyLabel(k))}</b> (${esc(k.nome || '')})`).join(', ')}. Não cadastre de novo — abra essa chave.`;
+          warnEl.innerHTML = `⚠️ <strong>Já existe:</strong> o código ${semLand.nome} <b>${esc(landNorm)}</b> já está em ${quem.slice(0, 3).map((k) => `<b>${esc(keyLabel(k))}</b> (${esc(k.nome || '')})`).join(', ')}. Não cadastre de novo — abra essa chave.`;
           warnEl.classList.add('show');
         } else {
           warnEl.classList.remove('show');
@@ -3091,6 +3186,7 @@
     async function runSelectFotosDir() {
       const res = await window.api.selectFotosDir();
       if (res.ok) applyPhotoResult(res, 'Pasta selecionada: ');
+      else if (!res.canceled) showToast(res.error || 'Erro ao ler a pasta de fotos.', 'error');
     }
 
     async function runImportPhotoFiles() {
@@ -3105,19 +3201,17 @@
       state.displayLimit = 250;
 
       const { filtered } = getFilteredList();
-      if (autoSelectTop && filtered.length > 0) {
-        const query = normalizeSearch(rawQuery);
-        if (query) {
-          state.selectedId = filtered[0].id;
-        } else if (!filtered.some((item) => item.id === state.selectedId)) {
-          state.selectedId = filtered[0].id;
-        }
-        renderList();
-        renderDetail();
-        return;
+      const antes = state.selectedId;
+      state.semResultado = filtered.length === 0;
+      if (!filtered.length) {
+        state.selectedId = null; // nada encontrado: nenhuma chave fica aberta, para o F2 não dar baixa na errada
+      } else if (autoSelectTop && normalizeSearch(rawQuery)) {
+        state.selectedId = filtered[0].id;
+      } else if (!filtered.some((item) => item.id === state.selectedId)) {
+        state.selectedId = filtered[0].id;
       }
-
       renderList();
+      if (autoSelectTop || state.selectedId !== antes) renderDetail();
     }
 
     // ================= EVENTOS GERAIS =================
@@ -3129,12 +3223,8 @@
       updateMakerUI();
 
       const { filtered } = getFilteredList();
-      if (filtered.length > 0) {
-        const hasCurrent = filtered.some((item) => item.id === state.selectedId);
-        if (!hasCurrent || $('searchInput').value.trim()) {
-          state.selectedId = filtered[0].id;
-        }
-      }
+      if (filtered.length > 0 && $('searchInput').value.trim()) state.selectedId = filtered[0].id;
+      manterSelecaoNaLista();
 
       renderList();
       renderDetail();
@@ -3186,7 +3276,10 @@
         btn.classList.add('active');
         state.filter = btn.getAttribute('data-filter');
         state.displayLimit = 250;
+        const antes = state.selectedId;
+        manterSelecaoNaLista();
         renderList();
+        if (state.selectedId !== antes) renderDetail();
       };
     });
 
@@ -3306,12 +3399,13 @@
     $('btnUndoLastSale').onclick = async () => {
       const last = state.salesLog[0];
       if (!last) return showToast('Nenhuma baixa para desfazer.', 'warn');
-      state.salesLog.shift();
-      saveJson(STORAGE_KEYS.sales, state.salesLog);
       if (state.chaves[last.id] && last.hadStock) {
         const res = await window.api.updateStock(last.id, (state.chaves[last.id].estoque || 0) + 1);
-        if (res && res.ok) state.chaves[last.id].estoque = res.estoque;
+        if (!res || !res.ok) return showToast((res && res.error) || 'Não consegui devolver ao estoque.', 'error');
+        state.chaves[last.id].estoque = res.estoque;
       }
+      state.salesLog = state.salesLog.filter((s) => s !== last && !(s.ts === last.ts && s.id === last.id));
+      saveJson(STORAGE_KEYS.sales, state.salesLog);
       renderSalesModal();
       renderList();
       renderDetail();
@@ -3362,12 +3456,14 @@
 
       if (e.key === 'F2' && state.selectedId) {
         e.preventDefault();
+        if (e.repeat) return; // segurar a tecla não conta várias cópias
         registerQuickCopy(state.selectedId);
         return;
       }
 
       if (e.key === 'F4' && state.selectedId) {
         e.preventDefault();
+        if (e.repeat) return;
         toggleRestockItem(state.selectedId);
         return;
       }
@@ -3377,6 +3473,7 @@
         const order = ['all', 'land', 'gold', 'jas', 'dovale', 'jma', 'silca'];
         state.sourceMaker = order[parseInt(e.key, 10) - 1] || 'all';
         updateMakerUI();
+        manterSelecaoNaLista();
         renderList();
         renderDetail();
         $('searchInput').focus();
@@ -3393,6 +3490,7 @@
           : Math.max(0, idx - 1);
         if (filtered[nextIdx]) {
           state.selectedId = filtered[nextIdx].id;
+          if (nextIdx >= state.displayLimit) state.displayLimit = nextIdx + 100; // chegou no fim do que estava desenhado
           renderList();
           renderDetail();
           const activeEl = $('keyList').querySelector('.key-item.active');
@@ -3468,17 +3566,18 @@
       const codigo = $('nkLand').value.trim();
       const nome = $('nkNome').value.trim();
       const categoria = $('nkCat').value;
-      const isGoldOnly = categoria === 'Gold (sem Land)';
-      if (!codigo) return showToast(isGoldOnly ? 'Informe o código Gold.' : 'Informe o código Land.', 'error');
-      if (isGoldOnly && $('nkConflictWarn').classList.contains('show')) {
-        return showToast('Esse código Gold já existe no banco. Abra a chave existente em vez de cadastrar outra.', 'error');
+      const semLand = SEM_LAND[categoria];
+      if (!codigo) return showToast(`Informe o código ${semLand ? semLand.nome : 'Land'}.`, 'error');
+      if (semLand && $('nkConflictWarn').classList.contains('show')) {
+        return showToast(`Esse código ${semLand.nome} já existe no banco. Abra a chave existente em vez de cadastrar outra.`, 'error');
       }
 
       const res = await window.api.saveKey({
-        land: isGoldOnly ? '' : codigo,
-        gold: isGoldOnly ? codigo : '',
-        id: isGoldOnly ? `GOLD-${normalizeCodeJS(codigo)}` : undefined,
-        nome: nome || (isGoldOnly ? `Gold ${codigo} (sem Land)` : ''),
+        land: semLand ? '' : codigo,
+        gold: semLand && semLand.campo === 'gold' ? codigo : '',
+        dovale: semLand && semLand.campo === 'dovale' ? codigo : '',
+        id: semLand ? `${semLand.prefixo}${normalizeCodeJS(codigo)}` : undefined,
+        nome: nome || (semLand ? `${semLand.nome} ${codigo} (sem Land)` : ''),
         marca: $('nkMarca').value.trim(),
         categoria,
         isNew: true,
@@ -3545,26 +3644,33 @@
 
     $('btnBackupJson').onclick = async () => {
       const res = await window.api.backupJson();
-      if (res.ok) showToast('Backup salvo com sucesso!');
+      if (res.ok) showToast(res.completo === false ? 'Backup das chaves salvo (sem notas e pedido).' : 'Backup completo salvo: chaves, estoque, preços, pedido, notas, favoritas, cópias e giro.');
+      else if (!res.canceled) showToast(res.error || 'Erro ao salvar o backup.', 'error');
     };
 
     $('btnRestoreJson').onclick = async () => {
-      const res = await window.api.restoreJson();
+      depoisDeRestaurar(await window.api.restoreJson());
+    };
+
+    // Usado também pela janela "Backups automáticos"
+    function depoisDeRestaurar(res) {
       if (res.ok) {
         state.chaves = res.chaves;
         if (res.photosMap) state.photosMap = res.photosMap;
         if (res.fotosDir) state.fotosDir = res.fotosDir;
         if (res.photoReport) state.photoReport = res.photoReport;
         state.selectedId = Object.keys(state.chaves)[0] || null;
+        state.semResultado = false;
         updatePhotoDiagnostics();
         updateRestockBadge();
+        updateCompareBanner();
         renderList();
         renderDetail();
-        showToast('Backup restaurado com sucesso!');
+        showToast(`Backup restaurado: ${Object.keys(state.chaves).length} chaves${res.extras ? ', com pedido, notas, favoritas e giro' : ''}.`);
       } else if (!res.canceled) {
         showToast(res.error || 'Erro ao restaurar', 'error');
       }
-    };
+    }
 
     $('btnClearDb').onclick = async () => {
       if (!confirm('Atenção: isso vai apagar todas as chaves e estoques cadastrados no banco local. Continuar?')) return;
@@ -3576,6 +3682,8 @@
         renderList();
         renderDetail();
         showToast('Banco zerado. Pronto para nova importação!');
+      } else {
+        showToast(res.error || 'Não consegui zerar o banco.', 'error');
       }
     };
 
@@ -4725,6 +4833,8 @@
           renderList();
           renderDetail();
         }
+        window.__dadosIniciais = { catalogo: data.catalogo || null, aviso: data.aviso || '' };
+        window.dispatchEvent(new Event('chaveiro-pronto'));
       } catch (err) {
         window.__APP_BOOTED__ = true;
         window.__LAST_BOOT_ERROR__ = err && err.message ? err.message : String(err);
@@ -4738,5 +4848,9 @@
 
   <!-- Módulo de Inventário Inicial & Giro por Reposição -->
   <script src="./giro-reposicao.js"></script>
+
+  <!-- Equivalências pesquisadas na internet e as funções novas da versão 2.6 -->
+  <script src="./catalogo-chaves.js"></script>
+  <script src="./funcoes-novas.js"></script>
 </body>
 </html>

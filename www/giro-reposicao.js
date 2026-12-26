@@ -73,7 +73,8 @@
 
     for (const c of all) {
       let score = 999;
-      if (normalizeSearch(c.id) === q || normalizeSearch(c.land) === q || (qc && normalizeCodeCompare(c.land) === qc)) {
+      if (normalizeSearch(c.id) === q) return c; // ID exato vence: TZ-4 (tetra zamac) não pode virar a Land 4
+      if ( normalizeSearch(c.land) === q || (qc && normalizeCodeCompare(c.land) === qc)) {
         score = 1;
       } else if (['gold', 'jas', 'dovale', 'jma', 'silca'].some((k) => codeRank(getMakerValue(c, k), q, qc) === 1)) {
         score = 2;
@@ -713,7 +714,7 @@
         const id = btn.getAttribute('data-gi-row-repor');
         const c = state.chaves[id];
         if (!c) return;
-        $('giRepCode').value = c.land || c.id;
+        $('giRepCode').value = c.id;
         const entry = giroData.ciclos[id];
         $('giRepRestante').value = '0';
         $('giRepPedir').value = String((entry && entry.qtdInicial) || state.prefs.defaultOrderQty || 10);
@@ -817,7 +818,7 @@
         const c = state.chaves[id];
         const entry = giroData.ciclos[id];
         if (!c) return;
-        $('giRepCode').value = c.land || c.id;
+        $('giRepCode').value = c.id;
         $('giRepRestante').value = '0';
         $('giRepPedir').value = String((entry && entry.qtdInicial) || state.prefs.defaultOrderQty || 10);
         updateRepPreview();
@@ -1084,7 +1085,7 @@
         const id = btn.getAttribute('data-gi-go-repor');
         const c = state.chaves[id];
         if (!c) return;
-        $('giRepCode').value = c.land || c.id;
+        $('giRepCode').value = c.id;
         $('giRepRestante').value = '0';
         $('giRepPedir').value = String((giroData.ciclos[id] && giroData.ciclos[id].qtdInicial) || 10);
         switchTab('repor');
@@ -1326,7 +1327,7 @@
         pill.innerHTML = m.reposicoes > 0
           ? `📅 ${fmtDate(m.entry.dataInicio)} (${m.entry.qtdInicial} un) • ${tier.label} (${fmtNum(m.consumoMes)}/mês)`
           : `📅 Catalogada em ${fmtDate(m.entry.dataInicio)} (${m.entry.qtdInicial} un • há ${m.diasDesdeInicio}d)`;
-        pill.onclick = () => openInvGiroModal(m.reposicoes > 0 ? 'relatorio' : 'repor', state.chaves[id].land || id);
+        pill.onclick = () => openInvGiroModal(m.reposicoes > 0 ? 'relatorio' : 'repor', id);
         subEl.appendChild(pill);
       } catch (_) {}
       return res;
@@ -1498,7 +1499,7 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (!parsed || typeof parsed.ciclos !== 'object') throw new Error('Arquivo inválido');
+          if (!parsed || !parsed.ciclos || typeof parsed.ciclos !== 'object' || Array.isArray(parsed.ciclos)) throw new Error('Arquivo inválido');
           giroData = {
             ciclos: parsed.ciclos,
             historicoGeral: Array.isArray(parsed.historicoGeral) ? parsed.historicoGeral : []
