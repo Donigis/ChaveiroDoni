@@ -17,7 +17,9 @@ export const dados = {
   fotosMinhas: {},   // { arquivo: hash } fotos feitas aqui (ligado ao PC: as que faltam enviar)
   guardadas: {},     // { hash: nome do arquivo } fotos guardadas na memória do celular
   pc: null,          // { host, token, pcId, nome }
-  aparelho: null     // { id, nome }
+  aparelho: null,    // { id, nome }
+  apagadas: {},      // { id: quando } chaves apagadas aqui: a foto não pode trazer de volta
+  catalogo: 0        // versão do catálogo da internet que já foi aplicada
 };
 
 // ---------------- GRAVAÇÃO SEGURA ----------------
@@ -69,6 +71,35 @@ export function gravar() {
     }
   })();
   return gravando;
+}
+
+// ---------------- BACKUP DE CADA DIA ----------------
+const PASTA_BACKUPS = 'backups';
+const DIAS_GUARDADOS = 10;
+export const NOME_DE_BACKUP = /^(diario|antes)_[\w-]+\.json$/;
+
+export async function listarBackups() {
+  try {
+    const r = await Filesystem.readdir({ path: PASTA_BACKUPS, directory: PASTA });
+    return r.files.filter((f) => NOME_DE_BACKUP.test(f.name))
+      .map((f) => ({ nome: f.name, quando: f.mtime || 0, tamanho: f.size || 0, completo: true }))
+      .sort((a, b) => b.quando - a.quando);
+  } catch (_) { return []; }
+}
+export async function lerBackup(nome) {
+  const r = await Filesystem.readFile({ path: `${PASTA_BACKUPS}/${nome}`, directory: PASTA, encoding: Encoding.UTF8 });
+  return JSON.parse(r.data);
+}
+/** Guarda uma cópia dentro do aplicativo. tipo 'diario' = só uma por dia. */
+export async function guardarBackup(tipo, conteudo) {
+  const agora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  const quando = tipo === 'diario' ? agora.slice(0, 10) : agora.slice(0, 19).replace(/:/g, '');
+  const nome = `${tipo}_${quando}.json`;
+  const lista = await listarBackups();
+  if (tipo === 'diario' && lista.some((b) => b.nome === nome)) return;
+  await Filesystem.writeFile({ path: `${PASTA_BACKUPS}/${nome}`, directory: PASTA, encoding: Encoding.UTF8, data: JSON.stringify(conteudo), recursive: true });
+  const velhos = [...lista.map((b) => b.nome), nome].filter((n) => n.startsWith(`${tipo}_`)).sort().slice(0, -DIAS_GUARDADOS);
+  for (const v of velhos) await Filesystem.deleteFile({ path: `${PASTA_BACKUPS}/${v}`, directory: PASTA }).catch(() => {});
 }
 
 // ---------------- FOTOS ----------------

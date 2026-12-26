@@ -87,7 +87,7 @@
     const c = state.chaves[id];
     if (!c) return '';
     const foto = typeof getKeyPhoto === 'function' ? getKeyPhoto(c) : null;
-    const subs = (c.substituicoes || []).map((s) => state.chaves[s.id] && state.chaves[s.id].nome);
+    const subs = (c.substituicoes || []).map((s) => state.chaves[s.id] && [state.chaves[s.id].nome, state.chaves[s.id].estoque]);
     return JSON.stringify([c, foto, state.restockMap[id], state.favorites[id], state.benchNotes[id], dadosGiro().ciclos[id], subs]);
   }
 
@@ -141,7 +141,8 @@
     if (photoReport !== undefined) state.photoReport = photoReport;
 
     let sumiu = false;
-    if (!state.selectedId || !state.chaves[state.selectedId]) {
+    // Busca sem resultado: continua sem chave aberta (senão o F2 daria baixa numa chave que ninguém escolheu)
+    if (!state.semResultado && (!state.selectedId || !state.chaves[state.selectedId])) {
       state.selectedId = Object.keys(state.chaves)[0] || null;
       sumiu = true;
     }

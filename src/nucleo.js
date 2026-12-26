@@ -1,6 +1,7 @@
 // Regras do programa: códigos, nomes de foto e planilhas.
 // São as MESMAS do main.js do PC, para o celular e o PC entenderem tudo igual.
 import * as XLSX from 'xlsx';
+import Catalogo from './catalogo-chaves.js';
 
 const EXT_IMAGEM = new Set(['.webp', '.png', '.jpg', '.jpeg', '.bmp', '.gif', '.jfif', '.avif']);
 const NO_LAND_PREFIXES = ['GOLD-', 'DOVALE-'];
@@ -32,8 +33,27 @@ function normCol(str) {
 export function createEmptyRecord(id, landDisplay, categoria = 'Geral') {
   return {
     id, land: landDisplay, categoria, nome: '', marca: '', gold: '', jas: '', dovale: '', jma: '', silca: '',
-    estoque: 0, fotoCustom: '', substituicoes: []
+    preco: '', local: '', estoque: 0, fotoCustom: '', substituicoes: []
   };
+}
+
+const ehObjeto = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const CAMPOS_DE_TEXTO = ['land', 'categoria', 'nome', 'marca', 'gold', 'jas', 'dovale', 'jma', 'silca', 'preco', 'local', 'fotoCustom'];
+
+/** Confere e completa as chaves de um backup. Devolve null se não for um banco de chaves. */
+export function arrumarChaves(lidas) {
+  if (!ehObjeto(lidas)) return null;
+  const chaves = {};
+  for (const [id, rec] of Object.entries(lidas)) {
+    if (id === '__proto__' || !ehObjeto(rec)) continue;
+    const r = { ...createEmptyRecord(id, ''), ...rec, id };
+    CAMPOS_DE_TEXTO.forEach((c) => { r[c] = r[c] === null || r[c] === undefined ? '' : String(r[c]); });
+    if (!r.categoria) r.categoria = 'Geral';
+    r.estoque = Math.max(0, parseInt(r.estoque, 10) || 0);
+    r.substituicoes = Array.isArray(r.substituicoes) ? r.substituicoes.filter((s) => s && s.id) : [];
+    chaves[id] = r;
+  }
+  return chaves;
 }
 
 export function isNoLandId(id) {
@@ -186,11 +206,12 @@ function findKeyWithMakerCode(chaves, maker, code) {
 }
 
 /** Cria as chaves que só existem como foto. Devolve quantas criou. */
-export function criarChavesDasFotos(chaves, photosMap, report, somenteArquivos = null) {
+export function criarChavesDasFotos(chaves, photosMap, report, somenteArquivos = null, apagadas = {}) {
   let novas = 0;
   for (const [id, p] of Object.entries(photosMap)) {
     if (!chaves[id]) {
       if (somenteArquivos && !somenteArquivos.has(p.filename)) continue;
+      if (!somenteArquivos && apagadas[id]) { delete photosMap[id]; continue; } // apagada pela pessoa: a foto não traz de volta
       const rec = createEmptyRecord(id, p.landDisplay, p.categoria);
       if (p.noLandMaker) {
         const dono = p.gorjeNumbering ? null : findKeyWithMakerCode(chaves, p.noLandMaker, p.makerCode);
@@ -234,6 +255,8 @@ function mapSpreadsheetRow(row) {
     else if (['dovale', 'coddovale', 'dovalle'].includes(nk)) m.dovale = val;
     else if (['jma', 'codjma'].includes(nk)) m.jma = val;
     else if (['silca', 'codsilca'].includes(nk)) m.silca = val;
+    else if (['preco', 'valor', 'precovenda', 'precodevenda'].includes(nk)) m.preco = Catalogo.normalizarPreco(val);
+    else if (['local', 'localizacao', 'gancho', 'lugar'].includes(nk)) m.local = val;
     else if (['estoque', 'qtd', 'quantidade'].includes(nk)) m.estoque = Math.max(0, parseInt(val, 10) || 0);
     else if (['acao', 'acoes'].includes(nk)) m.acao = val.toUpperCase();
     else if (['substituicoes', 'substitutas', 'substituicao'].includes(nk)) m.substituicoes = val;
@@ -326,7 +349,7 @@ export function importarPlanilha(dados, chaves) {
       if (!chaves[targetId]) {
         const rec = createEmptyRecord(targetId, landNorm, categoria);
         rec.nome = mapped.nome || defaultNomeFor(targetId, landNorm, mapped);
-        ['marca', 'gold', 'jas', 'dovale', 'jma', 'silca'].forEach((k) => { rec[k] = mapped[k] || ''; });
+        ['marca', 'gold', 'jas', 'dovale', 'jma', 'silca', 'preco', 'local'].forEach((k) => { rec[k] = mapped[k] || ''; });
         rec.estoque = mapped.estoque || 0;
         rec.substituicoes = novasSubs;
         r.substAdd += novasSubs.length;
@@ -334,7 +357,7 @@ export function importarPlanilha(dados, chaves) {
         r.importados++;
       } else {
         const cur = chaves[targetId];
-        ['nome', 'marca', 'categoria', 'gold', 'jas', 'dovale', 'jma', 'silca'].forEach((k) => { if (mapped[k]) cur[k] = mapped[k]; });
+        ['nome', 'marca', 'categoria', 'gold', 'jas', 'dovale', 'jma', 'silca', 'preco', 'local'].forEach((k) => { if (mapped[k]) cur[k] = mapped[k]; });
         if (mapped.estoque !== undefined) cur.estoque = mapped.estoque;
         if (novasSubs.length) {
           const m = mergeSubstituicoes(cur.substituicoes, novasSubs);
@@ -353,14 +376,14 @@ export function importarPlanilha(dados, chaves) {
 export function exportarPlanilha(chaves) {
   const lista = Object.values(chaves)
     .sort((a, b) => {
-      if (a.categoria !== b.categoria) return a.categoria.localeCompare(b.categoria);
+      if (a.categoria !== b.categoria) return String(a.categoria).localeCompare(String(b.categoria));
       const na = parseInt(a.land, 10) || 999999;
       const nb = parseInt(b.land, 10) || 999999;
-      return na !== nb ? na - nb : a.land.localeCompare(b.land);
+      return na !== nb ? na - nb : String(a.land).localeCompare(String(b.land)) || a.id.localeCompare(b.id);
     })
     .map((c) => ({
       ID: c.id, Land: c.land, Categoria: c.categoria, Nome: c.nome, Marca: c.marca || '', Gold: c.gold, JAS: c.jas,
-      Dovale: c.dovale, JMA: c.jma, Silca: c.silca, Estoque: c.estoque,
+      Dovale: c.dovale, JMA: c.jma, Silca: c.silca, Preco: c.preco ? Number(c.preco) : '', Local: c.local || '', Estoque: c.estoque,
       Foto_Padrao: c.fotoCustom || getSafePhotoFilename(c.id, '.webp'),
       Substituicoes: (c.substituicoes || []).map((s) => `${s.id}${s.nota ? ` (${s.nota})` : ''}`).join('; ')
     }));
@@ -374,25 +397,31 @@ export function exportarPlanilha(chaves) {
 export function montarChave(keyObj, chaves) {
   const landNorm = normalizeCode(keyObj.land);
   const goldNorm = normalizeCode(keyObj.gold);
+  const dovaleNorm = normalizeCode(keyObj.dovale);
   const categoria = String(keyObj.categoria || 'Geral').trim();
   let id = keyObj.id ? String(keyObj.id).trim().toUpperCase() : '';
   if (!id) {
     if (landNorm) id = (categoria === 'Tetra Zamac' && /^\d+$/.test(landNorm)) ? `TZ-${landNorm}` : landNorm;
     else if (goldNorm) id = `GOLD-${goldNorm}`;
+    else if (dovaleNorm) id = `DOVALE-${dovaleNorm}`;
   }
-  if (!id) throw new Error('Informe o código Land (ou o código Gold para chave sem Land).');
+  if (!id) throw new Error('Informe o código Land (ou o código Gold / Dovale para chave sem Land).');
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}\-./+]*$/u.test(id) || id.length > 60) throw new Error(`O código "${id}" tem um símbolo que não pode ser usado. Use só letras, números, ponto, barra e traço.`);
   if (!landNorm && !isNoLandId(id)) throw new Error('Código Land inválido.');
   if (keyObj.isNew && chaves[id]) {
     throw new Error(`Conflito: já existe a chave "${id}" (${chaves[id].nome || 'sem nome'}) cadastrada nessa categoria.`);
   }
   const existing = chaves[id] || {};
+  const veio = (campo) => (keyObj[campo] !== undefined ? keyObj[campo] : existing[campo]); // o que a tela não mandou continua como estava
   return {
+    ...createEmptyRecord(id, landNorm, categoria), ...existing,
     id, land: landNorm, categoria,
-    nome: String(keyObj.nome || '').trim(),
-    marca: String(keyObj.marca !== undefined ? keyObj.marca : (existing.marca || '')).trim(),
-    gold: cleanVal(keyObj.gold), jas: cleanVal(keyObj.jas), dovale: cleanVal(keyObj.dovale), jma: cleanVal(keyObj.jma), silca: cleanVal(keyObj.silca),
-    estoque: Math.max(0, parseInt(keyObj.estoque, 10) || 0),
+    nome: String(veio('nome') || '').trim(),
+    marca: String(veio('marca') || '').trim(),
+    gold: cleanVal(veio('gold')), jas: cleanVal(veio('jas')), dovale: cleanVal(veio('dovale')), jma: cleanVal(veio('jma')), silca: cleanVal(veio('silca')),
+    preco: Catalogo.normalizarPreco(veio('preco')), local: String(veio('local') || '').trim(),
+    estoque: Math.max(0, parseInt(veio('estoque'), 10) || 0),
     fotoCustom: existing.fotoCustom || '',
-    substituicoes: Array.isArray(keyObj.substituicoes) ? keyObj.substituicoes : []
+    substituicoes: Array.isArray(veio('substituicoes')) ? veio('substituicoes') : []
   };
 }

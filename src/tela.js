@@ -61,6 +61,7 @@ function vizinha(passo) {
   const prox = filtered[i + passo];
   if (!prox) return;
   state.selectedId = prox.id;
+  if (i + passo >= state.displayLimit) state.displayLimit = i + passo + 100;
   renderList();
   renderDetail();
   $('detailPane').scrollTop = 0;
@@ -102,15 +103,24 @@ const BARRA = [
   { id: 'mais', icone: '☰', nome: 'Mais' }
 ];
 
+const novas = (qual) => window.FuncoesNovas.abrir(qual);
 const MAIS = [
   { icone: '💻', nome: 'Ligação com o PC', acao: () => abrirLigacao() },
   { icone: '📤', nome: 'Mandar fotos para o PC', acao: () => abrirEnvioDeFotos() },
+  { icone: '🔄', nome: 'Conversor de códigos', acao: () => novas('conversor') },
+  { icone: '💬', nome: 'Orçamento', acao: () => novas('orcamento') },
+  { icone: '🕘', nome: 'Vistas por último', acao: () => novas('recentes') },
+  { icone: '💰', nome: 'Preços e valor', acao: () => novas('valor') },
   { icone: '🏷️', nome: 'Marcas', botao: 'btnMarcasOpen' },
   { icone: '🔒', nome: 'Modo Admin', botao: 'btnAdminToggle', id: 'maisAdmin' },
   { icone: '➕', nome: 'Nova Chave', botao: 'btnNewKey', admin: true },
   { icone: '📷', nome: 'Importar Fotos', botao: 'btnImportPhotoFiles', admin: true },
   { icone: '📥', nome: 'Importar Planilha', botao: 'btnImportExcel', admin: true },
   { icone: '📊', nome: 'Exportar 6 Empresas', botao: 'btnExportExcel', admin: true },
+  { icone: '🌐', nome: 'Catálogo da internet', acao: () => novas('catalogo'), admin: true },
+  { icone: '🩺', nome: 'Saúde do banco', acao: () => novas('saude'), admin: true },
+  { icone: '🖨️', nome: 'Etiquetas', acao: () => novas('etiquetas'), admin: true },
+  { icone: '🗂️', nome: 'Backups do celular', acao: () => novas('backups'), admin: true },
   { icone: '💾', nome: 'Backup', botao: 'btnBackupJson', admin: true },
   { icone: '♻️', nome: 'Restaurar Backup', botao: 'btnRestoreJson', admin: true },
   { icone: '🧹', nome: 'Zerar', botao: 'btnClearDb', admin: true, perigo: true }
@@ -513,7 +523,7 @@ function ajustarPrograma() {
     if (!e.target.closest('[data-quick-restock]') && e.target.closest('.key-item')) abrirDetalhe();
   }, true);
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-restock-goto], [data-sales-goto], [data-gi-open]')) setTimeout(abrirDetalhe, 0);
+    if (e.target.closest('[data-restock-goto], [data-sales-goto], [data-gi-open], [data-fx-abrir]')) setTimeout(abrirDetalhe, 0);
     else if (e.target.closest('[data-marca-goto]')) setTimeout(fecharDetalhe, 0);
     else if (e.target.closest('#btnMarcaChip') && !e.target.closest('.vazia')) setTimeout(fecharDetalhe, 0);
     else if (e.target.closest('#btnPinCompare') && (!state.compareIdA || state.compareIdA === state.selectedId)) setTimeout(fecharDetalhe, 0);

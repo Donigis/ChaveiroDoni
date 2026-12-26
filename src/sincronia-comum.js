@@ -14,7 +14,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const CAMPOS_TEXTO = ['land', 'categoria', 'nome', 'marca', 'gold', 'jas', 'dovale', 'jma', 'silca', 'fotoCustom'];
+  const CAMPOS_TEXTO = ['land', 'categoria', 'nome', 'marca', 'gold', 'jas', 'dovale', 'jma', 'silca', 'preco', 'local', 'fotoCustom'];
   const CAMPOS = [...CAMPOS_TEXTO, 'substituicoes'];
   const MAPAS_AUX = ['restock', 'prefs', 'favs', 'notes', 'ciclos'];
   const MAX_VENDAS = 2000;
@@ -128,7 +128,7 @@
 
   function limparChave(id, rec) {
     const r = { id };
-    CAMPOS_TEXTO.slice(0, 9).forEach((c) => { r[c] = limparCampo(c, rec[c]); });
+    CAMPOS_TEXTO.filter((c) => c !== 'fotoCustom').forEach((c) => { r[c] = limparCampo(c, rec[c]); });
     r.estoque = Math.max(0, inteiro(rec.estoque));
     r.fotoCustom = limparCampo('fotoCustom', rec.fotoCustom);
     r.substituicoes = limparSubstituicoes(rec.substituicoes);
@@ -257,7 +257,7 @@
     if (!rec) return false;
     const ehGold = /^GOLD-/.test(rec.id || ''), ehDovale = /^DOVALE-/.test(rec.id || '');
     return Boolean(
-      inteiro(rec.estoque) > 0 || !nomeAutomatico(rec.nome) || rec.marca || rec.jas || rec.jma || rec.silca ||
+      inteiro(rec.estoque) > 0 || !nomeAutomatico(rec.nome) || rec.marca || rec.jas || rec.jma || rec.silca || rec.preco || rec.local ||
       (rec.gold && !ehGold) || (rec.dovale && !ehDovale) || rec.fotoCustom || lista(rec.substituicoes).length
     );
   }
